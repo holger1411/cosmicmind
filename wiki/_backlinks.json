@@ -1,0 +1,343 @@
+{
+  "entities/andrej-karpathy": [
+    {
+      "id": "concepts/llm-maintained-wiki",
+      "title": "The LLM-Maintained Wiki Pattern",
+      "publish": true
+    },
+    {
+      "id": "concepts/manifest-driven-retrieval",
+      "title": "Manifest-Driven Retrieval",
+      "publish": true
+    },
+    {
+      "id": "concepts/progressive-disclosure-for-machines",
+      "title": "Progressive Disclosure for Machines",
+      "publish": true
+    },
+    {
+      "id": "concepts/scope-file-pattern",
+      "title": "The Scope-File Pattern",
+      "publish": true
+    },
+    {
+      "id": "entities/claude-code",
+      "title": "Claude Code",
+      "publish": true
+    },
+    {
+      "id": "notes/ingest-workflow",
+      "title": "The Ingest Workflow",
+      "publish": true
+    },
+    {
+      "id": "topics/cosmicmind",
+      "title": "CosmicMind",
+      "publish": true
+    }
+  ],
+  "topics/cosmicmind": [
+    {
+      "id": "concepts/llm-maintained-wiki",
+      "title": "The LLM-Maintained Wiki Pattern",
+      "publish": true
+    },
+    {
+      "id": "concepts/progressive-disclosure-for-machines",
+      "title": "Progressive Disclosure for Machines",
+      "publish": true
+    },
+    {
+      "id": "concepts/scope-file-pattern",
+      "title": "The Scope-File Pattern",
+      "publish": true
+    },
+    {
+      "id": "entities/andrej-karpathy",
+      "title": "Andrej Karpathy",
+      "publish": true
+    },
+    {
+      "id": "entities/astro",
+      "title": "Astro",
+      "publish": true
+    },
+    {
+      "id": "entities/claude-code",
+      "title": "Claude Code",
+      "publish": true
+    },
+    {
+      "id": "notes/getting-started",
+      "title": "Getting Started with CosmicMind",
+      "publish": true
+    }
+  ],
+  "concepts/progressive-disclosure-for-machines": [
+    {
+      "id": "concepts/llm-maintained-wiki",
+      "title": "The LLM-Maintained Wiki Pattern",
+      "publish": true
+    },
+    {
+      "id": "concepts/manifest-driven-retrieval",
+      "title": "Manifest-Driven Retrieval",
+      "publish": true
+    },
+    {
+      "id": "concepts/scope-file-pattern",
+      "title": "The Scope-File Pattern",
+      "publish": true
+    },
+    {
+      "id": "entities/andrej-karpathy",
+      "title": "Andrej Karpathy",
+      "publish": true
+    },
+    {
+      "id": "entities/claude-code",
+      "title": "Claude Code",
+      "publish": true
+    },
+    {
+      "id": "notes/claude-md-anatomy",
+      "title": "Anatomy of CLAUDE.md",
+      "publish": true
+    },
+    {
+      "id": "notes/getting-started",
+      "title": "Getting Started with CosmicMind",
+      "publish": true
+    },
+    {
+      "id": "notes/ingest-workflow",
+      "title": "The Ingest Workflow",
+      "publish": true
+    },
+    {
+      "id": "notes/manifest-schema",
+      "title": "Manifest Schema Reference",
+      "publish": true
+    },
+    {
+      "id": "notes/toc-sidecar",
+      "title": "TOC Sidecar Reference",
+      "publish": true
+    },
+    {
+      "id": "topics/cosmicmind",
+      "title": "CosmicMind",
+      "publish": true
+    }
+  ],
+  "concepts/scope-file-pattern": [
+    {
+      "id": "concepts/llm-maintained-wiki",
+      "title": "The LLM-Maintained Wiki Pattern",
+      "publish": true
+    },
+    {
+      "id": "concepts/progressive-disclosure-for-machines",
+      "title": "Progressive Disclosure for Machines",
+      "publish": true
+    },
+    {
+      "id": "notes/claude-md-anatomy",
+      "title": "Anatomy of CLAUDE.md",
+      "publish": true
+    },
+    {
+      "id": "notes/getting-started",
+      "title": "Getting Started with CosmicMind",
+      "publish": true
+    },
+    {
+      "id": "notes/ingest-workflow",
+      "title": "The Ingest Workflow",
+      "publish": true
+    },
+    {
+      "id": "topics/cosmicmind",
+      "title": "CosmicMind",
+      "publish": true
+    }
+  ],
+  "notes/manifest-schema": [
+    {
+      "id": "concepts/llm-maintained-wiki",
+      "title": "The LLM-Maintained Wiki Pattern",
+      "publish": true
+    },
+    {
+      "id": "concepts/manifest-driven-retrieval",
+      "title": "Manifest-Driven Retrieval",
+      "publish": true
+    },
+    {
+      "id": "concepts/progressive-disclosure-for-machines",
+      "title": "Progressive Disclosure for Machines",
+      "publish": true
+    },
+    {
+      "id": "notes/claude-md-anatomy",
+      "title": "Anatomy of CLAUDE.md",
+      "publish": true
+    },
+    {
+      "id": "notes/toc-sidecar",
+      "title": "TOC Sidecar Reference",
+      "publish": true
+    }
+  ],
+  "notes/toc-sidecar": [
+    {
+      "id": "concepts/llm-maintained-wiki",
+      "title": "The LLM-Maintained Wiki Pattern",
+      "publish": true
+    },
+    {
+      "id": "concepts/progressive-disclosure-for-machines",
+      "title": "Progressive Disclosure for Machines",
+      "publish": true
+    },
+    {
+      "id": "notes/manifest-schema",
+      "title": "Manifest Schema Reference",
+      "publish": true
+    }
+  ],
+  "notes/claude-md-anatomy": [
+    {
+      "id": "concepts/llm-maintained-wiki",
+      "title": "The LLM-Maintained Wiki Pattern",
+      "publish": true
+    },
+    {
+      "id": "concepts/progressive-disclosure-for-machines",
+      "title": "Progressive Disclosure for Machines",
+      "publish": true
+    },
+    {
+      "id": "concepts/scope-file-pattern",
+      "title": "The Scope-File Pattern",
+      "publish": true
+    },
+    {
+      "id": "entities/claude-code",
+      "title": "Claude Code",
+      "publish": true
+    },
+    {
+      "id": "notes/ingest-workflow",
+      "title": "The Ingest Workflow",
+      "publish": true
+    }
+  ],
+  "entities/astro": [
+    {
+      "id": "concepts/llm-maintained-wiki",
+      "title": "The LLM-Maintained Wiki Pattern",
+      "publish": true
+    },
+    {
+      "id": "topics/cosmicmind",
+      "title": "CosmicMind",
+      "publish": true
+    }
+  ],
+  "entities/claude-code": [
+    {
+      "id": "concepts/llm-maintained-wiki",
+      "title": "The LLM-Maintained Wiki Pattern",
+      "publish": true
+    },
+    {
+      "id": "notes/claude-md-anatomy",
+      "title": "Anatomy of CLAUDE.md",
+      "publish": true
+    },
+    {
+      "id": "notes/getting-started",
+      "title": "Getting Started with CosmicMind",
+      "publish": true
+    },
+    {
+      "id": "topics/cosmicmind",
+      "title": "CosmicMind",
+      "publish": true
+    }
+  ],
+  "concepts/llm-maintained-wiki": [
+    {
+      "id": "concepts/progressive-disclosure-for-machines",
+      "title": "Progressive Disclosure for Machines",
+      "publish": true
+    },
+    {
+      "id": "concepts/scope-file-pattern",
+      "title": "The Scope-File Pattern",
+      "publish": true
+    },
+    {
+      "id": "entities/andrej-karpathy",
+      "title": "Andrej Karpathy",
+      "publish": true
+    },
+    {
+      "id": "entities/claude-code",
+      "title": "Claude Code",
+      "publish": true
+    },
+    {
+      "id": "notes/ingest-workflow",
+      "title": "The Ingest Workflow",
+      "publish": true
+    },
+    {
+      "id": "topics/cosmicmind",
+      "title": "CosmicMind",
+      "publish": true
+    }
+  ],
+  "notes/getting-started": [
+    {
+      "id": "entities/astro",
+      "title": "Astro",
+      "publish": true
+    },
+    {
+      "id": "topics/cosmicmind",
+      "title": "CosmicMind",
+      "publish": true
+    }
+  ],
+  "notes/ingest-workflow": [
+    {
+      "id": "entities/claude-code",
+      "title": "Claude Code",
+      "publish": true
+    },
+    {
+      "id": "notes/claude-md-anatomy",
+      "title": "Anatomy of CLAUDE.md",
+      "publish": true
+    },
+    {
+      "id": "topics/cosmicmind",
+      "title": "CosmicMind",
+      "publish": true
+    }
+  ],
+  "concepts/manifest-driven-retrieval": [
+    {
+      "id": "notes/manifest-schema",
+      "title": "Manifest Schema Reference",
+      "publish": true
+    },
+    {
+      "id": "topics/cosmicmind",
+      "title": "CosmicMind",
+      "publish": true
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+---
+import Base from '../layouts/Base.astro';
+import { getCollection } from 'astro:content';
+import manifest from '../../../wiki/_manifest.json';
+
+const entries = await getCollection('wiki', (e) => e.data.publish === true);
+
+const recent = entries
+  .slice()
+  .sort((a, b) => {
+    const dateA = a.data.updated ?? a.data.created ?? new Date(0);
+    const dateB = b.data.updated ?? b.data.created ?? new Date(0);
+    return dateB.getTime() - dateA.getTime();
+  })
+  .slice(0, 10);
+
+const siteTitle = manifest.site.title;
+const siteSubject = manifest.site.description;
+---
+
+<Base title={siteTitle} description={siteSubject}>
+  <main class="mx-auto max-w-3xl px-6 py-10">
+    <section class="mb-12">
+      <h1 class="text-4xl font-bold tracking-tight">{siteTitle}</h1>
+      <p class="mt-4 text-lg text-ink-muted">{siteSubject}</p>
+      <p class="mt-2 text-sm text-ink-muted">
+        Agents: read <a href="/manifest.json" class="wiki-link">/manifest.json</a>
+        for the full discovery index. Humans: the <a href="/rss.xml" class="wiki-link">RSS feed</a>
+        covers updates.
+      </p>
+    </section>
+
+    <section>
+      <h2 class="text-xl font-semibold mb-4">Recently updated</h2>
+      {recent.length === 0 ? (
+        <p class="text-ink-muted">
+          No published pages yet. See <a href="/all/" class="wiki-link">all pages</a>.
+        </p>
+      ) : (
+        <ul class="space-y-4">
+          {recent.map((entry) => (
+            <li class="border-l-2 border-gray-200 pl-4">
+              <a href={`/${entry.id}/`} class="block">
+                <h3 class="text-lg font-semibold hover:text-brand-700">
+                  {entry.data.title}
+                </h3>
+                {entry.data.summary && (
+                  <p class="text-sm text-ink-muted mt-1">{entry.data.summary}</p>
+                )}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  </main>
+</Base>

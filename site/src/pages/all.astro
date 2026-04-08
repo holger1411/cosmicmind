@@ -1,0 +1,36 @@
+---
+import Base from '../layouts/Base.astro';
+import { getCollection } from 'astro:content';
+
+const entries = await getCollection('wiki', (e) => e.data.publish === true);
+const sorted = entries
+  .slice()
+  .sort((a, b) => a.data.title.localeCompare(b.data.title));
+---
+
+<Base title="All pages">
+  <main class="mx-auto max-w-3xl px-6 py-10">
+    <h1 class="text-3xl font-bold mb-2">All pages</h1>
+    <p class="text-ink-muted mb-8">{sorted.length} published pages</p>
+
+    <ul class="space-y-3">
+      {sorted.map((entry) => (
+        <li>
+          <a href={`/${entry.id}/`} class="block group">
+            <span class="text-lg font-semibold group-hover:text-brand-700">
+              {entry.data.title}
+            </span>
+            {entry.data.type && (
+              <span class="ml-2 text-xs uppercase tracking-wide text-ink-muted">
+                {entry.data.type}
+              </span>
+            )}
+            {entry.data.summary && (
+              <p class="text-sm text-ink-muted mt-0.5">{entry.data.summary}</p>
+            )}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </main>
+</Base>

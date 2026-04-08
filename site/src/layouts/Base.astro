@@ -1,0 +1,54 @@
+---
+import '../styles/global.css';
+// Static import: Vite inlines the manifest at build time. The site title
+// comes from the wiki's _scope.md (parsed by the manifest generator) and
+// falls back to a generic name if no scope file exists yet.
+import manifest from '../../../wiki/_manifest.json';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description } = Astro.props;
+const siteTitle = manifest.site.title;
+const fullTitle = title === siteTitle ? title : `${title} · ${siteTitle}`;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{fullTitle}</title>
+    {description && <meta name="description" content={description} />}
+
+    <!-- Only RSS is advertised in the head. The manifest is a separate
+         AI-facing channel and is documented in the README. -->
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={siteTitle}
+      href="/rss.xml"
+    />
+  </head>
+  <body class="bg-white text-gray-900 font-display antialiased">
+    <header class="border-b border-gray-200">
+      <nav class="mx-auto max-w-3xl px-6 py-4 flex items-center gap-6 text-sm">
+        <a href="/" class="font-semibold text-brand-700 hover:text-brand-900">
+          {siteTitle}
+        </a>
+        <a href="/all/" class="text-ink-muted hover:text-gray-900">All pages</a>
+        <a href="/rss.xml" class="text-ink-muted hover:text-gray-900">RSS</a>
+        <a href="/manifest.json" class="text-ink-muted hover:text-gray-900">Manifest</a>
+      </nav>
+    </header>
+    <slot />
+    <footer class="mt-16 border-t border-gray-200">
+      <div class="mx-auto max-w-3xl px-6 py-6 text-sm text-ink-muted">
+        Built with <a href="https://astro.build" class="wiki-link">Astro</a> ·
+        MIT License · <a href="/manifest.json" class="wiki-link">manifest.json</a>
+      </div>
+    </footer>
+  </body>
+</html>

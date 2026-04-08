@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Playwright CLI cached browser data
+.playwright-cli/
+
+# Build output
+site/dist/
+site/.astro/
+site/pagefind/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Editor / OS
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# Internal session notes — accumulated learnings, open questions,
+# ideas, and plan deltas. Kept out of the repo so it stays a private
+# scratch space for the project owner and the agent.
+planning/
+
+# Obsidian (optional vault layer)
+.obsidian/workspace*
+.obsidian/cache
+.trash/
+
+# Logs
+*.log
+npm-debug.log*

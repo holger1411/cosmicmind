@@ -1,0 +1,578 @@
+{
+  "concepts/llm-maintained-wiki": [
+    {
+      "level": 2,
+      "slug": "compilation-vs-retrieval",
+      "text": "Compilation vs retrieval"
+    },
+    {
+      "level": 2,
+      "slug": "the-three-layer-architecture",
+      "text": "The three-layer architecture"
+    },
+    {
+      "level": 2,
+      "slug": "operations",
+      "text": "Operations"
+    },
+    {
+      "level": 3,
+      "slug": "ingest",
+      "text": "Ingest"
+    },
+    {
+      "level": 3,
+      "slug": "query",
+      "text": "Query"
+    },
+    {
+      "level": 3,
+      "slug": "lint",
+      "text": "Lint"
+    },
+    {
+      "level": 2,
+      "slug": "write-back-as-the-key-move",
+      "text": "Write-back as the key move"
+    },
+    {
+      "level": 2,
+      "slug": "human--llm-division-of-labour",
+      "text": "Human / LLM division of labour"
+    },
+    {
+      "level": 2,
+      "slug": "what-cosmicmind-adds-on-top",
+      "text": "What CosmicMind adds on top"
+    },
+    {
+      "level": 2,
+      "slug": "connections",
+      "text": "Connections"
+    }
+  ],
+  "concepts/manifest-driven-retrieval": [
+    {
+      "level": 2,
+      "slug": "what-signals-go-in-the-manifest",
+      "text": "What signals go in the manifest"
+    },
+    {
+      "level": 2,
+      "slug": "why-each-of-these-matters",
+      "text": "Why each of these matters"
+    },
+    {
+      "level": 2,
+      "slug": "the-scan-not-a-load",
+      "text": "The scan, not a load"
+    },
+    {
+      "level": 2,
+      "slug": "what-manifest-driven-retrieval-is-not",
+      "text": "What manifest-driven retrieval is NOT"
+    },
+    {
+      "level": 2,
+      "slug": "trade-offs",
+      "text": "Trade-offs"
+    },
+    {
+      "level": 2,
+      "slug": "connections",
+      "text": "Connections"
+    }
+  ],
+  "concepts/progressive-disclosure-for-machines": [
+    {
+      "level": 2,
+      "slug": "the-three-stages",
+      "text": "The three stages"
+    },
+    {
+      "level": 3,
+      "slug": "stage-0--read-the-scope-always-first",
+      "text": "Stage 0 — Read the scope (always first)"
+    },
+    {
+      "level": 3,
+      "slug": "stage-1--manifest-scan",
+      "text": "Stage 1 — Manifest scan"
+    },
+    {
+      "level": 3,
+      "slug": "stage-2--toc-consult",
+      "text": "Stage 2 — TOC consult"
+    },
+    {
+      "level": 3,
+      "slug": "stage-3--body-load-only-for-confirmed-matches",
+      "text": "Stage 3 — Body load (only for confirmed matches)"
+    },
+    {
+      "level": 2,
+      "slug": "why-three-stages-and-not-two",
+      "text": "Why three stages (and not two)"
+    },
+    {
+      "level": 2,
+      "slug": "when-to-skip-stages",
+      "text": "When to skip stages"
+    },
+    {
+      "level": 2,
+      "slug": "interaction-with-granularity",
+      "text": "Interaction with granularity"
+    },
+    {
+      "level": 2,
+      "slug": "why-it-matters",
+      "text": "Why it matters"
+    },
+    {
+      "level": 2,
+      "slug": "connections",
+      "text": "Connections"
+    }
+  ],
+  "concepts/scope-file-pattern": [
+    {
+      "level": 2,
+      "slug": "why-scope-files-exist",
+      "text": "Why scope files exist"
+    },
+    {
+      "level": 2,
+      "slug": "what-goes-in-a-scope-file",
+      "text": "What goes in a scope file"
+    },
+    {
+      "level": 2,
+      "slug": "stage-0--always-first",
+      "text": "Stage 0 — always first"
+    },
+    {
+      "level": 2,
+      "slug": "aggressive-vs-catalog-granularity",
+      "text": "Aggressive vs catalog granularity"
+    },
+    {
+      "level": 3,
+      "slug": "catalog",
+      "text": "Catalog"
+    },
+    {
+      "level": 3,
+      "slug": "aggressive",
+      "text": "Aggressive"
+    },
+    {
+      "level": 3,
+      "slug": "custom",
+      "text": "Custom"
+    },
+    {
+      "level": 2,
+      "slug": "the-onoutof_scope-policy",
+      "text": "The onoutof_scope policy"
+    },
+    {
+      "level": 2,
+      "slug": "changing-the-scope",
+      "text": "Changing the scope"
+    },
+    {
+      "level": 2,
+      "slug": "connections",
+      "text": "Connections"
+    }
+  ],
+  "entities/andrej-karpathy": [
+    {
+      "level": 2,
+      "slug": "the-llm-wiki-gist",
+      "text": "The LLM Wiki gist"
+    },
+    {
+      "level": 2,
+      "slug": "division-of-labour",
+      "text": "Division of labour"
+    },
+    {
+      "level": 2,
+      "slug": "how-cosmicmind-extends-the-gist",
+      "text": "How CosmicMind extends the gist"
+    },
+    {
+      "level": 2,
+      "slug": "adjacent-implementations-mentioned-in-the-gist",
+      "text": "Adjacent implementations mentioned in the gist"
+    },
+    {
+      "level": 2,
+      "slug": "connections",
+      "text": "Connections"
+    }
+  ],
+  "entities/astro": [
+    {
+      "level": 2,
+      "slug": "why-astro-and-not-nextjs-jekyll-hugo-mkdocs-or-docusaurus",
+      "text": "Why Astro (and not Next.js, Jekyll, Hugo, MkDocs, or Docusaurus)"
+    },
+    {
+      "level": 2,
+      "slug": "how-cosmicmind-uses-astro",
+      "text": "How CosmicMind uses Astro"
+    },
+    {
+      "level": 2,
+      "slug": "version",
+      "text": "Version"
+    },
+    {
+      "level": 2,
+      "slug": "connections",
+      "text": "Connections"
+    }
+  ],
+  "entities/claude-code": [
+    {
+      "level": 2,
+      "slug": "what-claude-code-brings-to-the-contract",
+      "text": "What Claude Code brings to the contract"
+    },
+    {
+      "level": 2,
+      "slug": "how-it-consumes-claudemd",
+      "text": "How it consumes CLAUDE.md"
+    },
+    {
+      "level": 2,
+      "slug": "model-tier",
+      "text": "Model tier"
+    },
+    {
+      "level": 2,
+      "slug": "not-strictly-required",
+      "text": "Not strictly required"
+    },
+    {
+      "level": 2,
+      "slug": "connections",
+      "text": "Connections"
+    }
+  ],
+  "notes/claude-md-anatomy": [
+    {
+      "level": 2,
+      "slug": "role-statement",
+      "text": "Role statement"
+    },
+    {
+      "level": 2,
+      "slug": "directory-structure",
+      "text": "Directory structure"
+    },
+    {
+      "level": 2,
+      "slug": "stage-0--read-the-scope",
+      "text": "Stage 0 — Read the scope"
+    },
+    {
+      "level": 2,
+      "slug": "progressive-disclosure-loading",
+      "text": "Progressive Disclosure loading"
+    },
+    {
+      "level": 2,
+      "slug": "frontmatter-conventions",
+      "text": "Frontmatter conventions"
+    },
+    {
+      "level": 2,
+      "slug": "tag-conventions",
+      "text": "Tag conventions"
+    },
+    {
+      "level": 2,
+      "slug": "link-format",
+      "text": "Link format"
+    },
+    {
+      "level": 2,
+      "slug": "the-ingest-workflow",
+      "text": "The Ingest Workflow"
+    },
+    {
+      "level": 2,
+      "slug": "publishing-rules",
+      "text": "Publishing rules"
+    },
+    {
+      "level": 2,
+      "slug": "operations-reference",
+      "text": "Operations reference"
+    },
+    {
+      "level": 2,
+      "slug": "things-you-should-never-do",
+      "text": "\"Things you should NEVER do\""
+    },
+    {
+      "level": 2,
+      "slug": "why-claudemd-matters",
+      "text": "Why CLAUDE.md matters"
+    },
+    {
+      "level": 2,
+      "slug": "connections",
+      "text": "Connections"
+    }
+  ],
+  "notes/getting-started": [
+    {
+      "level": 2,
+      "slug": "prerequisites",
+      "text": "Prerequisites"
+    },
+    {
+      "level": 2,
+      "slug": "installation",
+      "text": "Installation"
+    },
+    {
+      "level": 2,
+      "slug": "first-run",
+      "text": "First run"
+    },
+    {
+      "level": 2,
+      "slug": "scripts-reference",
+      "text": "Scripts reference"
+    },
+    {
+      "level": 2,
+      "slug": "replacing-the-demo-with-your-own-content",
+      "text": "Replacing the demo with your own content"
+    },
+    {
+      "level": 3,
+      "slug": "1-rewrite-wiki_scopemd",
+      "text": "1. Rewrite wiki/_scope.md"
+    },
+    {
+      "level": 3,
+      "slug": "2-archive-or-delete-the-demo-pages",
+      "text": "2. Archive or delete the demo pages"
+    },
+    {
+      "level": 3,
+      "slug": "3-start-ingesting",
+      "text": "3. Start ingesting"
+    },
+    {
+      "level": 2,
+      "slug": "setting-up-the-agent",
+      "text": "Setting up the agent"
+    },
+    {
+      "level": 2,
+      "slug": "publishing-your-wiki",
+      "text": "Publishing your wiki"
+    },
+    {
+      "level": 2,
+      "slug": "common-issues",
+      "text": "Common issues"
+    },
+    {
+      "level": 3,
+      "slug": "the-manifest-is-empty",
+      "text": "The manifest is empty"
+    },
+    {
+      "level": 3,
+      "slug": "the-site-renders-but-links-are-broken",
+      "text": "The site renders but links are broken"
+    },
+    {
+      "level": 3,
+      "slug": "the-agent-keeps-proposing-out-of-scope-pages",
+      "text": "The agent keeps proposing out-of-scope pages"
+    },
+    {
+      "level": 2,
+      "slug": "next-reading",
+      "text": "Next reading"
+    }
+  ],
+  "notes/ingest-workflow": [
+    {
+      "level": 2,
+      "slug": "stage-0--scope-check",
+      "text": "Stage 0 — Scope check"
+    },
+    {
+      "level": 2,
+      "slug": "stage-1--capture",
+      "text": "Stage 1 — Capture"
+    },
+    {
+      "level": 2,
+      "slug": "stage-2--load-wiki-context",
+      "text": "Stage 2 — Load wiki context"
+    },
+    {
+      "level": 2,
+      "slug": "stage-3--analyse-and-propose",
+      "text": "Stage 3 — Analyse and propose"
+    },
+    {
+      "level": 3,
+      "slug": "the-scope-file-governs-spinoff-decisions",
+      "text": "The scope file governs spinoff decisions"
+    },
+    {
+      "level": 2,
+      "slug": "stage-4--execute",
+      "text": "Stage 4 — Execute"
+    },
+    {
+      "level": 2,
+      "slug": "stage-5--publishing-decision",
+      "text": "Stage 5 — Publishing decision"
+    },
+    {
+      "level": 2,
+      "slug": "never-do-list",
+      "text": "Never-do list"
+    },
+    {
+      "level": 2,
+      "slug": "connections",
+      "text": "Connections"
+    }
+  ],
+  "notes/manifest-schema": [
+    {
+      "level": 2,
+      "slug": "top-level-shape",
+      "text": "Top-level shape"
+    },
+    {
+      "level": 3,
+      "slug": "site",
+      "text": "site"
+    },
+    {
+      "level": 3,
+      "slug": "scope",
+      "text": "scope"
+    },
+    {
+      "level": 3,
+      "slug": "stats",
+      "text": "stats"
+    },
+    {
+      "level": 2,
+      "slug": "page-entry",
+      "text": "Page entry"
+    },
+    {
+      "level": 2,
+      "slug": "tag-entry",
+      "text": "Tag entry"
+    },
+    {
+      "level": 2,
+      "slug": "regeneration",
+      "text": "Regeneration"
+    },
+    {
+      "level": 2,
+      "slug": "never-hand-edit",
+      "text": "Never hand-edit"
+    },
+    {
+      "level": 2,
+      "slug": "connections",
+      "text": "Connections"
+    }
+  ],
+  "notes/toc-sidecar": [
+    {
+      "level": 2,
+      "slug": "shape",
+      "text": "Shape"
+    },
+    {
+      "level": 2,
+      "slug": "slug-compatibility-with-the-rendered-site",
+      "text": "Slug compatibility with the rendered site"
+    },
+    {
+      "level": 2,
+      "slug": "how-the-agent-uses-it",
+      "text": "How the agent uses it"
+    },
+    {
+      "level": 2,
+      "slug": "size-at-scale",
+      "text": "Size at scale"
+    },
+    {
+      "level": 2,
+      "slug": "regeneration",
+      "text": "Regeneration"
+    },
+    {
+      "level": 2,
+      "slug": "connections",
+      "text": "Connections"
+    }
+  ],
+  "topics/cosmicmind": [
+    {
+      "level": 2,
+      "slug": "what-cosmicmind-is",
+      "text": "What CosmicMind is"
+    },
+    {
+      "level": 2,
+      "slug": "what-problem-it-solves",
+      "text": "What problem it solves"
+    },
+    {
+      "level": 2,
+      "slug": "the-three-layer-architecture",
+      "text": "The three-layer architecture"
+    },
+    {
+      "level": 2,
+      "slug": "the-agent-contract",
+      "text": "The agent contract"
+    },
+    {
+      "level": 2,
+      "slug": "how-the-renderer-works",
+      "text": "How the renderer works"
+    },
+    {
+      "level": 2,
+      "slug": "relationship-to-karpathys-gist",
+      "text": "Relationship to Karpathy's gist"
+    },
+    {
+      "level": 2,
+      "slug": "this-demo-wiki",
+      "text": "This demo wiki"
+    },
+    {
+      "level": 2,
+      "slug": "connections",
+      "text": "Connections"
+    }
+  ]
+}

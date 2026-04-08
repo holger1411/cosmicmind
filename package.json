@@ -1,0 +1,21 @@
+{
+  "name": "cosmicmind",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "An open-source LLM-maintained wiki compiler, built on Astro.",
+  "license": "MIT",
+  "scripts": {
+    "manifest": "tsx scripts/generate-manifest.ts",
+    "dev": "npm run manifest && npm --prefix site run dev",
+    "build": "npm run manifest && npm --prefix site run build",
+    "preview": "npm --prefix site run preview",
+    "install:all": "npm install && npm --prefix site install"
+  },
+  "devDependencies": {
+    "github-slugger": "^2.0.0",
+    "gray-matter": "^4.0.3",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}

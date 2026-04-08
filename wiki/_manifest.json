@@ -1,0 +1,692 @@
+{
+  "$schema": "https://cosmicmind.dev/manifest-schema.json",
+  "generated": "2026-04-08T07:46:11.477Z",
+  "site": {
+    "title": "CosmicMind — Documentation & Demo Wiki",
+    "description": "This wiki is a self-referential instance of CosmicMind itself. It documents the project's architecture, influences, dependencies, workflows, and usage — and it ships as the demo content that a freshly cloned repo renders out of the box. A reader who walks through the pages learns how CosmicMind works by watching CosmicMind work.",
+    "url": "https://your-wiki.example.com"
+  },
+  "scope": {
+    "title": "CosmicMind — Documentation & Demo Wiki",
+    "subject": "This wiki is a self-referential instance of CosmicMind itself. It documents the project's architecture, influences, dependencies, workflows, and usage — and it ships as the demo content that a freshly cloned repo renders out of the box. A reader who walks through the pages learns how CosmicMind works by watching CosmicMind work.",
+    "granularity": "aggressive",
+    "default_types": {
+      "concept": "concept",
+      "person": "entity",
+      "tool": "entity",
+      "framework": "entity",
+      "howto": "note",
+      "feature": "topic"
+    },
+    "spinoff_rules": [
+      "Every distinct architectural concept gets its own `concept` page (e.g. Progressive Disclosure, manifest-driven retrieval, the scope-file pattern).",
+      "Every upstream influence (person, paper, gist, blog post) that directly shaped the design gets an `entity` page with the source cited in the frontmatter.",
+      "Every major dependency, framework, or integration gets an `entity` page (e.g. Astro, Claude Code, github-slugger).",
+      "How-tos, installation steps, and walkthroughs live in `notes/` — they are meant to be iterated on and don't need the ceremony of entity/concept frontmatter.",
+      "Cross-cutting features of the system (e.g. 'AI-friendly manifests', 'auto-publish pipeline') get `topic` pages.",
+      "DO NOT create pages about subject-matter content (films, people, events, real-world topics) — that belongs in a derived wiki with its own scope file, not in this meta-wiki.",
+      "DO NOT duplicate cosmicmind-plan.md or CLAUDE.md verbatim. Wiki pages should reference those documents, not re-implement them."
+    ],
+    "in_scope": [
+      "CosmicMind's architecture and design decisions (Progressive Disclosure, the manifest, backlinks, TOC sidecars, scope files, auto-publish rules).",
+      "The intellectual lineage: Karpathy's LLM Wiki gist, prior art in LLM-maintained knowledge bases, static-site-generator thinking from the Astro world.",
+      "The project's runtime stack: Astro, TypeScript, tsx, github-slugger, gray-matter.",
+      "The agent contract (CLAUDE.md) and how a maintaining LLM reads it.",
+      "Installation, usage, deployment, and workflow walkthroughs.",
+      "Design rationales that ARE NOT yet written down in cosmicmind-plan.md (the wiki is allowed to document drift and new ideas)."
+    ],
+    "out_of_scope": [
+      "Subject-matter content — films, people, historical events, scientific concepts. This is a meta-wiki about the tool itself; instance wikis go in separate repositories with their own scope files.",
+      "Political, personal, or promotional material.",
+      "Anything you would not want a new user of CosmicMind to see the moment they run `npm run dev` for the first time."
+    ],
+    "on_out_of_scope": "drop",
+    "tag_namespace_hint": "Tags should function as facets of a documentation site, not as\nsubject-matter categories.\n\nPage-kind:    concept, architecture, pattern, protocol, workflow,\n              howto, reference, background\nTopical:      progressive-disclosure, llm-agent, static-site,\n              manifest, scoping, publishing, authoring\nLineage:      influence, prior-art\nStack:        astro, typescript, node, markdown, frontmatter\n\nAVOID meta-generic tags like `docs`, `project`, `readme` — every\npage in this wiki is one of those by definition.\n",
+    "proactive_suggestion": "high",
+    "lead_paragraph_principle": "Every page's first paragraph must be a self-contained \"scan\" that\nsurfaces what the page is about and names its primary cross-\nreferences via inline links. A reader should recognise the role of\nthe page in one paragraph without scrolling. For a docs wiki this\nmatters double: most visitors will scan rather than read.\n"
+  },
+  "stats": {
+    "total_pages": 13,
+    "published": 13,
+    "drafts": 0,
+    "total_words": 9909,
+    "tag_count": 26
+  },
+  "pages": [
+    {
+      "id": "concepts/llm-maintained-wiki",
+      "title": "The LLM-Maintained Wiki Pattern",
+      "type": "concept",
+      "tags": [
+        "concept",
+        "architecture",
+        "pattern",
+        "llm-agent"
+      ],
+      "summary": "The general pattern — articulated by Karpathy — of building a persistent, compounding knowledge base that an LLM agent maintains as its primary artefact rather than re-deriving on every query.",
+      "covers": [
+        "compilation-over-retrieval",
+        "three-layer-architecture",
+        "ingest-query-lint",
+        "write-back-from-queries",
+        "schema-as-configuration",
+        "karpathy-gist",
+        "human-llm-division",
+        "rag-alternative"
+      ],
+      "aliases": [
+        "LLM wiki",
+        "LLM-managed knowledge base"
+      ],
+      "created": "2026-04-08",
+      "updated": "2026-04-08",
+      "word_count": 915,
+      "heading_count": 10,
+      "backlink_count": 6,
+      "has_sources": true,
+      "publish": true
+    },
+    {
+      "id": "concepts/manifest-driven-retrieval",
+      "title": "Manifest-Driven Retrieval",
+      "type": "concept",
+      "tags": [
+        "concept",
+        "architecture",
+        "manifest",
+        "protocol"
+      ],
+      "summary": "The idea that an LLM agent should navigate a wiki via a rich JSON index of page signals before touching any page bodies — CosmicMind's take on 'index before content'.",
+      "covers": [
+        "manifest-json-schema",
+        "relevance-signals",
+        "tag-cooccurrence",
+        "heading-count-signal",
+        "backlink-count",
+        "scan-not-load",
+        "stage-1-of-progressive-disclosure"
+      ],
+      "aliases": [
+        "Manifest-driven scan",
+        "Index-first retrieval"
+      ],
+      "created": "2026-04-08",
+      "updated": "2026-04-08",
+      "word_count": 852,
+      "heading_count": 6,
+      "backlink_count": 2,
+      "has_sources": true,
+      "publish": true
+    },
+    {
+      "id": "concepts/progressive-disclosure-for-machines",
+      "title": "Progressive Disclosure for Machines",
+      "type": "concept",
+      "tags": [
+        "concept",
+        "architecture",
+        "protocol",
+        "progressive-disclosure"
+      ],
+      "summary": "The core architectural insight of CosmicMind: an LLM agent should load wiki content in three stages — manifest → TOC → body — rather than all at once.",
+      "covers": [
+        "three-stage-loading",
+        "manifest-scan",
+        "toc-consult",
+        "section-targeted-read",
+        "context-window-discipline",
+        "heading-count-signal",
+        "catalog-granularity-interaction",
+        "stage-0-scope-read"
+      ],
+      "aliases": [
+        "Progressive Disclosure",
+        "3-stage loading"
+      ],
+      "created": "2026-04-08",
+      "updated": "2026-04-08",
+      "word_count": 959,
+      "heading_count": 10,
+      "backlink_count": 11,
+      "has_sources": true,
+      "publish": true
+    },
+    {
+      "id": "concepts/scope-file-pattern",
+      "title": "The Scope-File Pattern",
+      "type": "concept",
+      "tags": [
+        "concept",
+        "architecture",
+        "scoping",
+        "schema"
+      ],
+      "summary": "The idea that every LLM-maintained wiki should carry an explicit, human-authored 'what is this wiki for?' declaration — read as Stage 0 of every operation.",
+      "covers": [
+        "wiki-scope-md",
+        "stage-0",
+        "granularity-rules",
+        "spinoff-rules",
+        "in-scope-out-of-scope",
+        "on-out-of-scope-policy",
+        "tag-namespace-hint",
+        "default-types",
+        "lead-paragraph-principle",
+        "aggressive-vs-catalog"
+      ],
+      "aliases": [
+        "_scope.md",
+        "Scope declaration"
+      ],
+      "created": "2026-04-08",
+      "updated": "2026-04-08",
+      "word_count": 962,
+      "heading_count": 10,
+      "backlink_count": 6,
+      "has_sources": true,
+      "publish": true
+    },
+    {
+      "id": "entities/andrej-karpathy",
+      "title": "Andrej Karpathy",
+      "type": "entity",
+      "tags": [
+        "influence",
+        "llm-agent",
+        "prior-art"
+      ],
+      "summary": "AI researcher (ex-Tesla, ex-OpenAI, ex-Stanford) whose April 2026 gist 'LLM Wiki' is the primary upstream inspiration for CosmicMind's architecture.",
+      "covers": [
+        "llm-wiki-gist",
+        "three-layer-architecture",
+        "compilation-over-retrieval",
+        "persistent-compounding-artefact",
+        "human-llm-division-of-labor",
+        "swarmvault",
+        "sage-wiki",
+        "tolkien-gateway-reference"
+      ],
+      "aliases": [
+        "Karpathy"
+      ],
+      "created": "2026-04-08",
+      "updated": "2026-04-08",
+      "word_count": 501,
+      "heading_count": 5,
+      "backlink_count": 7,
+      "has_sources": true,
+      "publish": true
+    },
+    {
+      "id": "entities/astro",
+      "title": "Astro",
+      "type": "entity",
+      "tags": [
+        "tool",
+        "static-site",
+        "framework",
+        "stack"
+      ],
+      "summary": "Content-focused web framework CosmicMind uses to render the wiki/ directory into a fast static site — same Markdown files, no sync step.",
+      "covers": [
+        "content-collections",
+        "zero-javascript-by-default",
+        "mdx-support",
+        "islands-architecture",
+        "astro-6",
+        "remark-rehype-pipeline",
+        "rehype-slug"
+      ],
+      "aliases": [
+        "Astro.js",
+        "AstroJS"
+      ],
+      "created": "2026-04-08",
+      "updated": "2026-04-08",
+      "word_count": 506,
+      "heading_count": 4,
+      "backlink_count": 2,
+      "has_sources": true,
+      "publish": true
+    },
+    {
+      "id": "entities/claude-code",
+      "title": "Claude Code",
+      "type": "entity",
+      "tags": [
+        "tool",
+        "llm-agent",
+        "workflow",
+        "stack"
+      ],
+      "summary": "Anthropic's CLI coding agent — the LLM implementation that reads CLAUDE.md and actually maintains the wiki day-to-day.",
+      "covers": [
+        "claude-md-contract",
+        "anthropic-cli",
+        "tool-use-pattern",
+        "progressive-disclosure-consumer",
+        "opus-sonnet-haiku"
+      ],
+      "aliases": [
+        "Claude Code CLI"
+      ],
+      "created": "2026-04-08",
+      "updated": "2026-04-08",
+      "word_count": 602,
+      "heading_count": 5,
+      "backlink_count": 4,
+      "has_sources": true,
+      "publish": true
+    },
+    {
+      "id": "notes/claude-md-anatomy",
+      "title": "Anatomy of CLAUDE.md",
+      "type": "note",
+      "tags": [
+        "reference",
+        "workflow",
+        "agent",
+        "claude-md"
+      ],
+      "summary": "Section-by-section walkthrough of CLAUDE.md — the normative agent contract that turns CosmicMind from a directory layout into a working system.",
+      "covers": [
+        "agent-contract",
+        "stage-0-scope",
+        "progressive-disclosure-sections",
+        "ingest-workflow-stages",
+        "publishing-rules",
+        "never-do-list"
+      ],
+      "aliases": [
+        "CLAUDE.md"
+      ],
+      "created": "2026-04-08",
+      "updated": "2026-04-08",
+      "word_count": 876,
+      "heading_count": 13,
+      "backlink_count": 5,
+      "has_sources": false,
+      "publish": true
+    },
+    {
+      "id": "notes/getting-started",
+      "title": "Getting Started with CosmicMind",
+      "type": "note",
+      "tags": [
+        "howto",
+        "workflow",
+        "installation",
+        "reference"
+      ],
+      "summary": "Install, run, and produce your first wiki page — the five minutes from git clone to an agent editing your content.",
+      "covers": [
+        "npm-install-all",
+        "npm-run-manifest",
+        "npm-run-dev",
+        "first-scope-file",
+        "first-ingest",
+        "agent-setup",
+        "production-build"
+      ],
+      "aliases": [
+        "Installation",
+        "Quickstart"
+      ],
+      "created": "2026-04-08",
+      "updated": "2026-04-08",
+      "word_count": 906,
+      "heading_count": 15,
+      "backlink_count": 2,
+      "has_sources": false,
+      "publish": true
+    },
+    {
+      "id": "notes/ingest-workflow",
+      "title": "The Ingest Workflow",
+      "type": "note",
+      "tags": [
+        "workflow",
+        "howto",
+        "ingest"
+      ],
+      "summary": "Five-stage workflow the agent runs whenever a new source enters the wiki — the operational core of day-to-day CosmicMind maintenance.",
+      "covers": [
+        "inbox-capture",
+        "processed-files",
+        "wiki-context-load",
+        "propose-and-confirm",
+        "auto-publish",
+        "log-append",
+        "manifest-regeneration"
+      ],
+      "aliases": [
+        "Ingest",
+        "Ingest workflow"
+      ],
+      "created": "2026-04-08",
+      "updated": "2026-04-08",
+      "word_count": 879,
+      "heading_count": 9,
+      "backlink_count": 3,
+      "has_sources": false,
+      "publish": true
+    },
+    {
+      "id": "notes/manifest-schema",
+      "title": "Manifest Schema Reference",
+      "type": "note",
+      "tags": [
+        "reference",
+        "manifest",
+        "architecture"
+      ],
+      "summary": "Field-by-field reference for wiki/_manifest.json — what the generator produces, why each field exists, and how agents are expected to use it.",
+      "covers": [
+        "generate-manifest-ts",
+        "site-stats",
+        "page-fields",
+        "tag-cooccurrence",
+        "scope-block"
+      ],
+      "aliases": [
+        "_manifest.json schema"
+      ],
+      "created": "2026-04-08",
+      "updated": "2026-04-08",
+      "word_count": 632,
+      "heading_count": 9,
+      "backlink_count": 5,
+      "has_sources": false,
+      "publish": true
+    },
+    {
+      "id": "notes/toc-sidecar",
+      "title": "TOC Sidecar Reference",
+      "type": "note",
+      "tags": [
+        "reference",
+        "manifest",
+        "architecture",
+        "toc"
+      ],
+      "summary": "Format and use of wiki/_toc.json — per-page heading index powering Stage 2 of Progressive Disclosure.",
+      "covers": [
+        "per-page-toc",
+        "heading-slugs",
+        "github-slugger",
+        "rehype-slug-match",
+        "section-targeted-read"
+      ],
+      "aliases": [
+        "_toc.json"
+      ],
+      "created": "2026-04-08",
+      "updated": "2026-04-08",
+      "word_count": 473,
+      "heading_count": 6,
+      "backlink_count": 3,
+      "has_sources": false,
+      "publish": true
+    },
+    {
+      "id": "topics/cosmicmind",
+      "title": "CosmicMind",
+      "type": "topic",
+      "tags": [
+        "topic",
+        "architecture",
+        "overview",
+        "project"
+      ],
+      "summary": "An open-source LLM-maintained wiki compiler: the same Markdown directory is edited by an agent (via CLAUDE.md) and rendered by Astro, with no sync step in between.",
+      "covers": [
+        "llm-maintained-wiki",
+        "progressive-disclosure",
+        "scope-file-pattern",
+        "manifest-driven-retrieval",
+        "astro-content-collections",
+        "claude-code-agent",
+        "karpathy-gist-lineage",
+        "auto-publish-rules",
+        "tag-conventions",
+        "three-layer-architecture"
+      ],
+      "aliases": [
+        "CosmicMind wiki compiler",
+        "cosmicmind"
+      ],
+      "created": "2026-04-08",
+      "updated": "2026-04-08",
+      "word_count": 846,
+      "heading_count": 8,
+      "backlink_count": 7,
+      "has_sources": true,
+      "publish": true
+    }
+  ],
+  "tags": {
+    "concept": {
+      "count": 4,
+      "related": [
+        "architecture",
+        "protocol",
+        "pattern",
+        "llm-agent",
+        "manifest"
+      ]
+    },
+    "architecture": {
+      "count": 7,
+      "related": [
+        "concept",
+        "manifest",
+        "protocol",
+        "reference",
+        "pattern"
+      ]
+    },
+    "pattern": {
+      "count": 1,
+      "related": [
+        "concept",
+        "architecture",
+        "llm-agent"
+      ]
+    },
+    "llm-agent": {
+      "count": 3,
+      "related": [
+        "concept",
+        "architecture",
+        "pattern",
+        "influence",
+        "prior-art"
+      ]
+    },
+    "manifest": {
+      "count": 3,
+      "related": [
+        "architecture",
+        "reference",
+        "concept",
+        "protocol",
+        "toc"
+      ]
+    },
+    "protocol": {
+      "count": 2,
+      "related": [
+        "concept",
+        "architecture",
+        "manifest",
+        "progressive-disclosure"
+      ]
+    },
+    "progressive-disclosure": {
+      "count": 1,
+      "related": [
+        "concept",
+        "architecture",
+        "protocol"
+      ]
+    },
+    "scoping": {
+      "count": 1,
+      "related": [
+        "concept",
+        "architecture",
+        "schema"
+      ]
+    },
+    "schema": {
+      "count": 1,
+      "related": [
+        "concept",
+        "architecture",
+        "scoping"
+      ]
+    },
+    "influence": {
+      "count": 1,
+      "related": [
+        "llm-agent",
+        "prior-art"
+      ]
+    },
+    "prior-art": {
+      "count": 1,
+      "related": [
+        "influence",
+        "llm-agent"
+      ]
+    },
+    "tool": {
+      "count": 2,
+      "related": [
+        "stack",
+        "static-site",
+        "framework",
+        "llm-agent",
+        "workflow"
+      ]
+    },
+    "static-site": {
+      "count": 1,
+      "related": [
+        "tool",
+        "framework",
+        "stack"
+      ]
+    },
+    "framework": {
+      "count": 1,
+      "related": [
+        "tool",
+        "static-site",
+        "stack"
+      ]
+    },
+    "stack": {
+      "count": 2,
+      "related": [
+        "tool",
+        "static-site",
+        "framework",
+        "llm-agent",
+        "workflow"
+      ]
+    },
+    "workflow": {
+      "count": 4,
+      "related": [
+        "reference",
+        "howto",
+        "tool",
+        "llm-agent",
+        "stack"
+      ]
+    },
+    "reference": {
+      "count": 4,
+      "related": [
+        "workflow",
+        "manifest",
+        "architecture",
+        "agent",
+        "claude-md"
+      ]
+    },
+    "agent": {
+      "count": 1,
+      "related": [
+        "reference",
+        "workflow",
+        "claude-md"
+      ]
+    },
+    "claude-md": {
+      "count": 1,
+      "related": [
+        "reference",
+        "workflow",
+        "agent"
+      ]
+    },
+    "howto": {
+      "count": 2,
+      "related": [
+        "workflow",
+        "installation",
+        "reference",
+        "ingest"
+      ]
+    },
+    "installation": {
+      "count": 1,
+      "related": [
+        "howto",
+        "workflow",
+        "reference"
+      ]
+    },
+    "ingest": {
+      "count": 1,
+      "related": [
+        "workflow",
+        "howto"
+      ]
+    },
+    "toc": {
+      "count": 1,
+      "related": [
+        "reference",
+        "manifest",
+        "architecture"
+      ]
+    },
+    "topic": {
+      "count": 1,
+      "related": [
+        "architecture",
+        "overview",
+        "project"
+      ]
+    },
+    "overview": {
+      "count": 1,
+      "related": [
+        "topic",
+        "architecture",
+        "project"
+      ]
+    },
+    "project": {
+      "count": 1,
+      "related": [
+        "topic",
+        "architecture",
+        "overview"
+      ]
+    }
+  }
+}

@@ -1,0 +1,33 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+/* Design tokens — Tailwind 4 CSS-first config */
+@theme {
+  --color-brand-50: oklch(0.97 0.02 260);
+  --color-brand-100: oklch(0.93 0.04 260);
+  --color-brand-500: oklch(0.62 0.18 260);
+  --color-brand-700: oklch(0.45 0.15 260);
+  --color-brand-900: oklch(0.25 0.10 260);
+
+  --color-ink-muted: oklch(0.55 0.015 260);
+
+  --font-display: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Wiki-specific component utilities */
+@layer components {
+  .wiki-link {
+    @apply text-brand-700 underline decoration-1 underline-offset-2
+           hover:decoration-2 hover:text-brand-900;
+  }
+
+  .wiki-link-broken {
+    @apply text-red-500 line-through decoration-red-400;
+  }
+
+  .backlink-card {
+    @apply rounded-lg border border-gray-200 p-3 hover:bg-gray-50
+           transition-colors;
+  }
+}
