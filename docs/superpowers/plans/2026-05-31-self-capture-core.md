@@ -1,0 +1,1184 @@
+# Self-Capture Core Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Build `cosmicmind capture --transcript <path>`, a command that turns a session transcript into provenance-marked wiki pages via a headless `claude -p`, wrapped in deterministic safety guards (containment, human-content sentinel, two-layer secret filter, provenance stamping), touching git nothing.
+
+**Architecture:** Deterministic, safety-critical mechanics live in small pure-ish `scripts/lib/` modules (secret filter, transcript parser, fs snapshot/restore, capture guards). The orchestrator `scripts/lib/capture.ts` runs the pipeline: redact transcript → snapshot `wiki/` → invoke an **injectable** agent (`runAgent`, default spawns `claude -p`) → run guards → on success stamp provenance, regenerate the manifest, append to `wiki/log.md`; on any guard failure, fully roll back from the content snapshot. The injectable agent makes every deterministic part unit-testable without a real model.
+
+**Tech Stack:** Node ≥20, TypeScript (source), `gray-matter` (already bundled) for frontmatter, `node:child_process` for the headless agent, esbuild bundle (`cosmicmind.mjs`), `node --test` + `tsx` for tests.
+
+**Spec:** `docs/superpowers/specs/2026-05-31-self-capture-core-design.md`
+
+---
+
+## File Structure
+
+**New files:**
+- `scripts/lib/secret-filter.ts` — `redact()` + `scan()` over a central pattern list. Pure.
+- `scripts/lib/transcript.ts` — parse Claude Code transcript JSONL → conversational text. Pure.
+- `scripts/lib/wiki-snapshot.ts` — `snapshot()` / `diffSnapshots()` / `diff()` / `restore()` with a directory-pruning ignore predicate. FS, isolated.
+- `scripts/lib/capture-guards.ts` — pure guard helpers: `SENTINEL`, `sessionIdFromPath()`, `aboveSentinelUnchanged()`, `stampProvenance()`.
+- `scripts/lib/capture.ts` — orchestration: pipeline + guards + `loadContract`/`DEFAULT_CONTRACT` + `defaultRunAgent` + containment + log notice. Exports `capture(config, opts)`.
+- `capture-contract.md` — the shipped default agent contract at the unit root (read at runtime; `capture.ts` falls back to a built-in constant if absent).
+- Tests: `tests/secret-filter.test.mjs`, `tests/transcript.test.mjs`, `tests/wiki-snapshot.test.mjs`, `tests/capture-guards.test.mjs`, `tests/capture.test.mjs`, plus `tests/fixtures/capture/` fixtures.
+
+**Modified files:**
+- `scripts/cli.ts` — add the `capture` subcommand.
+- `cosmicmind.mjs` — rebuilt (regenerated artifact) once `cli.ts` imports the new code.
+
+## Conventions for every task
+
+- Tests are `.mjs` using `node:test` + `node:assert/strict`, importing TS source via the `tsx` loader.
+- Red/green a single file with: `node --import tsx --test tests/<file>.test.mjs`
+- Full suite: `npm test` (runs `pretest` → `build:cli`, then the glob). Use the full suite only where a task says so, to avoid rebuilding the bundle during lib-only tasks.
+- Commit after each task with the message in its final step.
+
+---
+
+## Task 1: Secret filter
+
+**Files:**
+- Create: `scripts/lib/secret-filter.ts`
+- Create: `tests/secret-filter.test.mjs`
+
+- [ ] **Step 1: Write the failing test**
+
+Create `tests/secret-filter.test.mjs`:
+
+```js
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { redact, scan } from '../scripts/lib/secret-filter.ts';
+
+const SAMPLES = {
+  'aws-access-key': 'AKIAIOSFODNN7EXAMPLE',
+  'github-token': 'ghp_1234567890abcdefghijklmnopqrstuvwx',
+  'slack-token': 'xoxb-' + '123456789012-abcdefghijklmnop',
+  'google-api-key': 'AIzaSyA1234567890abcdefghijklmnopqrstuv',
+  'openai-key': 'sk-abcdefghijklmnopqrstuvwxyz1234',
+  'jwt': 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcDEFghiJKLmnoPQRstuv',
+  'bearer': 'Bearer abcdef1234567890XYZ',
+  'connection-string': 'postgres://admin:s3cr3tpw@db.example.com:5432/app',
+  'env-secret': 'API_SECRET=supersecretvalue123',
+};
+
+for (const [name, sample] of Object.entries(SAMPLES)) {
+  test(`scan detects ${name}`, () => {
+    const hits = scan(`prefix ${sample} suffix`);
+    assert.ok(hits.some((h) => h.name === name), `expected a ${name} hit, got ${JSON.stringify(hits)}`);
+  });
+  test(`redact removes ${name}`, () => {
+    const { text } = redact(`prefix ${sample} suffix`);
+    assert.doesNotMatch(text, new RegExp(sample.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    assert.match(text, /\[REDACTED:/);
+  });
+}
+
+test('private-key block is redacted whole', () => {
+  const key = '-----BEGIN RSA PRIVATE KEY-----\nMIIEpAIBAAKCAQEA\n-----END RSA PRIVATE KEY-----';
+  const { text } = redact(`note\n${key}\nend`);
+  assert.doesNotMatch(text, /MIIEpAIBAAKCAQEA/);
+  assert.match(text, /\[REDACTED:private-key\]/);
+});
+
+test('clean text yields zero hits (false-positive guard)', () => {
+  const clean = 'We decided to use Astro for rendering. The manifest is generated by cosmicmind.mjs. See concepts/headless-mode.';
+  assert.deepEqual(scan(clean), []);
+  assert.equal(redact(clean).text, clean);
+});
+
+test('redact reports the hits it removed', () => {
+  const { hits } = redact('token ghp_1234567890abcdefghijklmnopqrstuvwx done');
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].name, 'github-token');
+});
+```
+
+- [ ] **Step 2: Run the test to verify it fails**
+
+Run: `node --import tsx --test tests/secret-filter.test.mjs`
+Expected: FAIL — Cannot find module '../scripts/lib/secret-filter.ts'.
+
+- [ ] **Step 3: Implement the secret filter**
+
+Create `scripts/lib/secret-filter.ts`:
+
+```ts
+export type SecretHit = { name: string; match: string };
+
+type Pattern = { name: string; re: RegExp; replacement: string };
+
+// One central, extensible list. Each RegExp is global (required by matchAll).
+// Conservative: better to over-match on input than to leak on output.
+const PATTERNS: Pattern[] = [
+  { name: 'aws-access-key', re: /AKIA[0-9A-Z]{16}/g, replacement: '[REDACTED:aws-access-key]' },
+  { name: 'github-token', re: /\b(?:ghp|gho|ghu|ghs|ghr|github_pat)_[A-Za-z0-9_]{20,}/g, replacement: '[REDACTED:github-token]' },
+  { name: 'slack-token', re: /xox[baprs]-[A-Za-z0-9-]{10,}/g, replacement: '[REDACTED:slack-token]' },
+  { name: 'google-api-key', re: /AIza[0-9A-Za-z_-]{35}/g, replacement: '[REDACTED:google-api-key]' },
+  { name: 'openai-key', re: /\bsk-[A-Za-z0-9]{20,}/g, replacement: '[REDACTED:openai-key]' },
+  { name: 'private-key', re: /-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----/g, replacement: '[REDACTED:private-key]' },
+  { name: 'jwt', re: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, replacement: '[REDACTED:jwt]' },
+  { name: 'bearer', re: /\bBearer\s+[A-Za-z0-9._-]{12,}/g, replacement: '[REDACTED:bearer]' },
+  { name: 'connection-string', re: /\b(?:postgres|postgresql|mysql|mongodb(?:\+srv)?|redis|amqp):\/\/[^\s:@/]+:[^\s:@/]+@\S+/g, replacement: '[REDACTED:connection-string]' },
+  { name: 'env-secret', re: /^[A-Z][A-Z0-9_]*(?:SECRET|TOKEN|KEY|PASSWORD|PRIVATE)[A-Z0-9_]*\s*=\s*\S{8,}$/gm, replacement: '[REDACTED:env-secret]' },
+];
+
+/** Detect secrets without modifying the text. */
+export function scan(text: string): SecretHit[] {
+  const hits: SecretHit[] = [];
+  for (const p of PATTERNS) {
+    for (const m of text.matchAll(p.re)) hits.push({ name: p.name, match: m[0] });
+  }
+  return hits;
+}
+
+/** Replace every detected secret with a typed placeholder. */
+export function redact(text: string): { text: string; hits: SecretHit[] } {
+  const hits = scan(text);
+  let out = text;
+  for (const p of PATTERNS) out = out.replace(p.re, p.replacement);
+  return { text: out, hits };
+}
+```
+
+- [ ] **Step 4: Run the test to verify it passes**
+
+Run: `node --import tsx --test tests/secret-filter.test.mjs`
+Expected: PASS — all tests.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add scripts/lib/secret-filter.ts tests/secret-filter.test.mjs
+git commit -m "feat: add deterministic secret filter (redact + scan)"
+```
+
+---
+
+## Task 2: Transcript parser
+
+**Files:**
+- Create: `scripts/lib/transcript.ts`
+- Create: `tests/transcript.test.mjs`
+
+- [ ] **Step 1: Write the failing test**
+
+Create `tests/transcript.test.mjs`:
+
+```js
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseTranscript, renderTranscript } from '../scripts/lib/transcript.ts';
+
+const jsonl = [
+  JSON.stringify({ type: 'user', message: { role: 'user', content: 'We chose Astro for the renderer.' } }),
+  JSON.stringify({ type: 'assistant', message: { role: 'assistant', content: [
+    { type: 'text', text: 'Got it. Astro it is.' },
+    { type: 'tool_use', name: 'Write', input: { path: 'x' } },
+  ] } }),
+  JSON.stringify({ type: 'tool_result', message: { role: 'tool', content: 'ok' } }),
+  JSON.stringify({ type: 'system', message: { role: 'system', content: 'noise' } }),
+  '   ',
+  'this is not json',
+].join('\n');
+
+test('parseTranscript keeps only user/assistant text turns', () => {
+  const turns = parseTranscript(jsonl);
+  assert.deepEqual(turns, [
+    { role: 'user', text: 'We chose Astro for the renderer.' },
+    { role: 'assistant', text: 'Got it. Astro it is.' },
+  ]);
+});
+
+test('renderTranscript formats turns as a labelled conversation', () => {
+  const turns = parseTranscript(jsonl);
+  assert.equal(
+    renderTranscript(turns),
+    '## user\nWe chose Astro for the renderer.\n\n## assistant\nGot it. Astro it is.',
+  );
+});
+
+test('empty input yields no turns', () => {
+  assert.deepEqual(parseTranscript(''), []);
+});
+```
+
+- [ ] **Step 2: Run the test to verify it fails**
+
+Run: `node --import tsx --test tests/transcript.test.mjs`
+Expected: FAIL — Cannot find module.
+
+- [ ] **Step 3: Implement the transcript parser**
+
+Create `scripts/lib/transcript.ts`:
+
+```ts
+export type TranscriptTurn = { role: 'user' | 'assistant'; text: string };
+
+function extractText(content: unknown): string {
+  if (typeof content === 'string') return content.trim();
+  if (Array.isArray(content)) {
+    return content
+      .filter((b): b is { type: string; text: string } =>
+        !!b && (b as { type?: string }).type === 'text' && typeof (b as { text?: unknown }).text === 'string')
+      .map((b) => b.text)
+      .join('\n')
+      .trim();
+  }
+  return '';
+}
+
+/**
+ * Parse a Claude Code transcript (JSONL) into ordered user/assistant text
+ * turns. Tolerant: blank/unparseable lines and any entry that is not a
+ * user/assistant message with text content are skipped (tool_use,
+ * tool_result, system).
+ */
+export function parseTranscript(jsonl: string): TranscriptTurn[] {
+  const turns: TranscriptTurn[] = [];
+  for (const line of jsonl.split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    let obj: unknown;
+    try {
+      obj = JSON.parse(trimmed);
+    } catch {
+      continue;
+    }
+    const msg = (obj as { message?: unknown })?.message ?? obj;
+    const role = (msg as { role?: unknown })?.role;
+    if (role !== 'user' && role !== 'assistant') continue;
+    const text = extractText((msg as { content?: unknown })?.content);
+    if (text) turns.push({ role, text });
+  }
+  return turns;
+}
+
+/** Render turns as a plain-text conversation for the capture agent. */
+export function renderTranscript(turns: TranscriptTurn[]): string {
+  return turns.map((t) => `## ${t.role}\n${t.text}`).join('\n\n');
+}
+```
+
+- [ ] **Step 4: Run the test to verify it passes**
+
+Run: `node --import tsx --test tests/transcript.test.mjs`
+Expected: PASS.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add scripts/lib/transcript.ts tests/transcript.test.mjs
+git commit -m "feat: add tolerant Claude Code transcript parser"
+```
+
+---
+
+## Task 3: Wiki snapshot / diff / restore
+
+**Files:**
+- Create: `scripts/lib/wiki-snapshot.ts`
+- Create: `tests/wiki-snapshot.test.mjs`
+
+- [ ] **Step 1: Write the failing test**
+
+Create `tests/wiki-snapshot.test.mjs`:
+
+```js
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, writeFileSync, mkdirSync, rmSync, existsSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { snapshot, diffSnapshots, diff, restore } from '../scripts/lib/wiki-snapshot.ts';
+
+function makeDir() {
+  const d = mkdtempSync(join(tmpdir(), 'cm-snap-'));
+  mkdirSync(join(d, 'sub'));
+  writeFileSync(join(d, 'a.md'), 'A');
+  writeFileSync(join(d, 'sub', 'b.md'), 'B');
+  return d;
+}
+
+test('snapshot captures relative path -> content', async () => {
+  const d = makeDir();
+  const snap = await snapshot(d);
+  assert.equal(snap.get('a.md'), 'A');
+  assert.equal(snap.get('sub/b.md'), 'B');
+});
+
+test('snapshot prunes ignored directories', async () => {
+  const d = makeDir();
+  mkdirSync(join(d, 'node_modules'));
+  writeFileSync(join(d, 'node_modules', 'junk.md'), 'x');
+  const snap = await snapshot(d, (rel) => rel.split('/')[0] === 'node_modules');
+  assert.ok(!snap.has('node_modules/junk.md'));
+  assert.ok(snap.has('a.md'));
+});
+
+test('diff reports created / modified / deleted', async () => {
+  const d = makeDir();
+  const before = await snapshot(d);
+  writeFileSync(join(d, 'a.md'), 'A changed');
+  writeFileSync(join(d, 'c.md'), 'C');
+  rmSync(join(d, 'sub', 'b.md'));
+  const result = await diff(before, d);
+  assert.deepEqual(result, { created: ['c.md'], modified: ['a.md'], deleted: ['sub/b.md'] });
+});
+
+test('restore returns the dir byte-for-byte to the snapshot', async () => {
+  const d = makeDir();
+  const before = await snapshot(d);
+  writeFileSync(join(d, 'a.md'), 'mutated');
+  writeFileSync(join(d, 'new.md'), 'new');
+  rmSync(join(d, 'sub', 'b.md'));
+  await restore(before, d);
+  assert.equal(readFileSync(join(d, 'a.md'), 'utf-8'), 'A');
+  assert.equal(readFileSync(join(d, 'sub', 'b.md'), 'utf-8'), 'B');
+  assert.ok(!existsSync(join(d, 'new.md')));
+  assert.deepEqual(diffSnapshots(before, await snapshot(d)), { created: [], modified: [], deleted: [] });
+});
+```
+
+- [ ] **Step 2: Run the test to verify it fails**
+
+Run: `node --import tsx --test tests/wiki-snapshot.test.mjs`
+Expected: FAIL — Cannot find module.
+
+- [ ] **Step 3: Implement the snapshot module**
+
+Create `scripts/lib/wiki-snapshot.ts`:
+
+```ts
+import { readdir, readFile, writeFile, mkdir, rm } from 'node:fs/promises';
+import { join, relative, dirname } from 'node:path';
+
+export type Snapshot = Map<string, string>; // relative path -> content
+export type FsDiff = { created: string[]; modified: string[]; deleted: string[] };
+export type IgnoreFn = (relPath: string, isDir: boolean) => boolean;
+
+async function walk(dir: string, base: string, ignore: IgnoreFn | undefined, out: string[]): Promise<void> {
+  for (const e of await readdir(dir, { withFileTypes: true })) {
+    const full = join(dir, e.name);
+    const rel = relative(base, full).replace(/\\/g, '/');
+    if (ignore?.(rel, e.isDirectory())) continue; // prune dirs, skip files
+    if (e.isDirectory()) await walk(full, base, ignore, out);
+    else out.push(rel);
+  }
+}
+
+/** Snapshot every (non-ignored) file under dir as relPath -> content. */
+export async function snapshot(dir: string, ignore?: IgnoreFn): Promise<Snapshot> {
+  const snap: Snapshot = new Map();
+  const files: string[] = [];
+  try {
+    await walk(dir, dir, ignore, files);
+  } catch {
+    return snap; // missing dir -> empty snapshot
+  }
+  for (const rel of files) snap.set(rel, await readFile(join(dir, rel), 'utf-8'));
+  return snap;
+}
+
+/** Pure Map-vs-Map diff. */
+export function diffSnapshots(before: Snapshot, after: Snapshot): FsDiff {
+  const created: string[] = [];
+  const modified: string[] = [];
+  const deleted: string[] = [];
+  for (const [rel, content] of after) {
+    if (!before.has(rel)) created.push(rel);
+    else if (before.get(rel) !== content) modified.push(rel);
+  }
+  for (const rel of before.keys()) if (!after.has(rel)) deleted.push(rel);
+  return { created: created.sort(), modified: modified.sort(), deleted: deleted.sort() };
+}
+
+/** Diff a snapshot against the current state of dir. */
+export async function diff(before: Snapshot, dir: string, ignore?: IgnoreFn): Promise<FsDiff> {
+  return diffSnapshots(before, await snapshot(dir, ignore));
+}
+
+/** Restore dir to exactly match the snapshot (delete created, revert modified/deleted). */
+export async function restore(before: Snapshot, dir: string, ignore?: IgnoreFn): Promise<void> {
+  const d = await diff(before, dir, ignore);
+  for (const rel of d.created) await rm(join(dir, rel), { force: true });
+  for (const rel of [...d.modified, ...d.deleted]) {
+    const full = join(dir, rel);
+    await mkdir(dirname(full), { recursive: true });
+    await writeFile(full, before.get(rel)!);
+  }
+}
+```
+
+- [ ] **Step 4: Run the test to verify it passes**
+
+Run: `node --import tsx --test tests/wiki-snapshot.test.mjs`
+Expected: PASS.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add scripts/lib/wiki-snapshot.ts tests/wiki-snapshot.test.mjs
+git commit -m "feat: add content-snapshot/diff/restore for git-independent rollback"
+```
+
+---
+
+## Task 4: Capture guards (pure helpers)
+
+**Files:**
+- Create: `scripts/lib/capture-guards.ts`
+- Create: `tests/capture-guards.test.mjs`
+
+- [ ] **Step 1: Write the failing test**
+
+Create `tests/capture-guards.test.mjs`:
+
+```js
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { SENTINEL, sessionIdFromPath, aboveSentinelUnchanged, stampProvenance } from '../scripts/lib/capture-guards.ts';
+
+test('sessionIdFromPath strips dir and extension', () => {
+  assert.equal(sessionIdFromPath('/tmp/tasks/a1b2c3.jsonl'), 'a1b2c3');
+  assert.equal(sessionIdFromPath('session-99.json'), 'session-99');
+});
+
+test('aboveSentinelUnchanged: append below a new sentinel is allowed', () => {
+  const before = '# Page\n\nHuman prose.';
+  const after = `# Page\n\nHuman prose.\n\n${SENTINEL}\n### Captured\n- fact`;
+  assert.equal(aboveSentinelUnchanged(before, after), true);
+});
+
+test('aboveSentinelUnchanged: editing prose above the sentinel is rejected', () => {
+  const before = '# Page\n\nHuman prose.';
+  const after = `# Page\n\nEDITED prose.\n\n${SENTINEL}\n- fact`;
+  assert.equal(aboveSentinelUnchanged(before, after), false);
+});
+
+test('aboveSentinelUnchanged: a modified file with no sentinel is rejected', () => {
+  assert.equal(aboveSentinelUnchanged('a', 'a changed'), false);
+});
+
+test('aboveSentinelUnchanged: appending under an existing sentinel keeps the region byte-equal', () => {
+  const before = `# P\nprose\n${SENTINEL}\n- old`;
+  const after = `# P\nprose\n${SENTINEL}\n- old\n- new`;
+  assert.equal(aboveSentinelUnchanged(before, after), true);
+});
+
+test('stampProvenance injects the provenance block into frontmatter', () => {
+  const page = '---\ntitle: "Foo"\ntype: concept\ntags: [x]\n---\n\nbody';
+  const out = stampProvenance(page, '2026-05-31T00:00:00Z', 'sess1');
+  assert.match(out, /captured: auto/);
+  assert.match(out, /captured_at: 2026-05-31T00:00:00Z/);
+  assert.match(out, /captured_from: sess1/);
+  assert.match(out, /capture_confidence: medium/);
+  assert.match(out, /title: "Foo"/); // original kept
+});
+
+test('stampProvenance keeps an agent-provided confidence', () => {
+  const page = '---\ntitle: "Foo"\ntype: concept\ncapture_confidence: high\n---\nbody';
+  const out = stampProvenance(page, 'T', 's');
+  assert.match(out, /capture_confidence: high/);
+  assert.doesNotMatch(out, /capture_confidence: medium/);
+});
+
+test('stampProvenance returns null when required frontmatter is missing', () => {
+  assert.equal(stampProvenance('no frontmatter', 'T', 's'), null);
+  assert.equal(stampProvenance('---\ntitle: "x"\n---\nbody', 'T', 's'), null); // no type
+});
+```
+
+- [ ] **Step 2: Run the test to verify it fails**
+
+Run: `node --import tsx --test tests/capture-guards.test.mjs`
+Expected: FAIL — Cannot find module.
+
+- [ ] **Step 3: Implement the guards**
+
+Create `scripts/lib/capture-guards.ts`:
+
+```ts
+import { basename } from 'node:path';
+
+export const SENTINEL = '<!-- cosmicmind:captured -->';
+
+/** Derive a session id from a transcript path: basename without extension. */
+export function sessionIdFromPath(p: string): string {
+  return basename(p).replace(/\.[^.]+$/, '');
+}
+
+/**
+ * True if a modified existing page only changed BELOW the sentinel (human
+ * content above is byte-preserved). A modified file with no sentinel, or
+ * any change above the sentinel, is a violation.
+ */
+export function aboveSentinelUnchanged(before: string, after: string): boolean {
+  const idx = after.indexOf(SENTINEL);
+  if (idx === -1) return false; // a real append always introduces the sentinel
+  const aboveAfter = after.slice(0, idx);
+  const bidx = before.indexOf(SENTINEL);
+  if (bidx !== -1) return aboveAfter === before.slice(0, bidx);
+  // before had no sentinel: prior content must be a prefix, gap whitespace-only
+  return aboveAfter.startsWith(before) && aboveAfter.slice(before.length).trim() === '';
+}
+
+/**
+ * Inject the provenance block at the top of a new page's frontmatter.
+ * Requires `title` and `type` to be present, else returns null (Guard 3
+ * abort). Strips any agent-written captured/captured_at/captured_from
+ * lines; keeps an agent-provided capture_confidence, else defaults medium.
+ */
+export function stampProvenance(text: string, capturedAt: string, sessionId: string): string | null {
+  const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (!m) return null;
+  let fm = m[1];
+  if (!/^title:/m.test(fm) || !/^type:/m.test(fm)) return null;
+  fm = fm
+    .split('\n')
+    .filter((l) => !/^(captured|captured_at|captured_from):/.test(l))
+    .join('\n');
+  const lines = [
+    'captured: auto',
+    `captured_at: ${capturedAt}`,
+    `captured_from: ${sessionId}`,
+  ];
+  if (!/^capture_confidence:/m.test(fm)) lines.push('capture_confidence: medium');
+  const injected = `${lines.join('\n')}\n${fm}`;
+  return text.replace(/^---\r?\n[\s\S]*?\r?\n---/, () => `---\n${injected}\n---`);
+}
+```
+
+- [ ] **Step 4: Run the test to verify it passes**
+
+Run: `node --import tsx --test tests/capture-guards.test.mjs`
+Expected: PASS.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add scripts/lib/capture-guards.ts tests/capture-guards.test.mjs
+git commit -m "feat: add pure capture guards (sentinel, provenance stamp, session id)"
+```
+
+---
+
+## Task 5: Capture orchestration
+
+**Files:**
+- Create: `scripts/lib/capture.ts`
+- Create: `tests/capture.test.mjs`
+
+- [ ] **Step 1: Write the failing test**
+
+Create `tests/capture.test.mjs`:
+
+```js
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { loadConfig } from '../scripts/lib/config.ts';
+import { capture } from '../scripts/lib/capture.ts';
+import { SENTINEL } from '../scripts/lib/capture-guards.ts';
+
+function makeUnit() {
+  const root = mkdtempSync(join(tmpdir(), 'cm-cap-'));
+  mkdirSync(join(root, 'wiki', 'concepts'), { recursive: true });
+  mkdirSync(join(root, 'raw'), { recursive: true });
+  writeFileSync(join(root, 'cosmicmind.config.json'),
+    JSON.stringify({ mode: 'headless', paths: { wiki: 'wiki', raw: 'raw' }, site: { enabled: false } }, null, 2));
+  writeFileSync(join(root, 'wiki', '_scope.md'), '---\ntitle: "Test"\n---\nscope');
+  writeFileSync(join(root, 'wiki', 'concepts', 'existing.md'),
+    '---\ntitle: "Existing"\ntype: concept\n---\n\nHuman prose.');
+  // a transcript file (filename -> session id "sess1")
+  writeFileSync(join(root, 'sess1.jsonl'),
+    JSON.stringify({ message: { role: 'user', content: 'We decided X. Secret token AKIAIOSFODNN7EXAMPLE.' } }));
+  return root;
+}
+
+const opts = (root, runAgent, extra = {}) => ({
+  transcriptPath: join(root, 'sess1.jsonl'),
+  runAgent,
+  now: () => '2026-05-31T00:00:00Z',
+  ...extra,
+});
+
+test('clean run: new page stamped, existing page appended, manifest + log written', async () => {
+  const root = makeUnit();
+  const cfg = loadConfig(root);
+  const runAgent = async ({ wikiDir }) => {
+    writeFileSync(join(wikiDir, 'concepts', 'decision-x.md'),
+      '---\ntitle: "Decision X"\ntype: concept\ntags: [decision]\n---\n\nWe decided X.');
+    const ex = join(wikiDir, 'concepts', 'existing.md');
+    writeFileSync(ex, readFileSync(ex, 'utf-8') + `\n\n${SENTINEL}\n### Captured\n- We decided X.`);
+  };
+  const result = await capture(cfg, opts(root, runAgent));
+  assert.equal(result.status, 'captured');
+  assert.deepEqual(result.created, ['concepts/decision-x.md']);
+  assert.deepEqual(result.appended, ['concepts/existing.md']);
+  const created = readFileSync(join(root, 'wiki', 'concepts', 'decision-x.md'), 'utf-8');
+  assert.match(created, /captured: auto/);
+  assert.match(created, /captured_from: sess1/);
+  assert.ok(existsSync(join(root, 'wiki', '_manifest.json')));
+  assert.match(readFileSync(join(root, 'wiki', 'log.md'), 'utf-8'), /capture \| session sess1/);
+});
+
+test('the transcript is redacted before the agent sees it', async () => {
+  const root = makeUnit();
+  const cfg = loadConfig(root);
+  let seen = '';
+  const runAgent = async ({ transcript }) => { seen = transcript; };
+  await capture(cfg, opts(root, runAgent));
+  assert.doesNotMatch(seen, /AKIAIOSFODNN7EXAMPLE/);
+  assert.match(seen, /\[REDACTED:aws-access-key\]/);
+});
+
+test('Guard 2 (secret in output) aborts and rolls back', async () => {
+  const root = makeUnit();
+  const cfg = loadConfig(root);
+  const runAgent = async ({ wikiDir }) => {
+    writeFileSync(join(wikiDir, 'concepts', 'leak.md'),
+      '---\ntitle: "Leak"\ntype: concept\n---\n\nkey AKIAIOSFODNN7EXAMPLE');
+  };
+  const result = await capture(cfg, opts(root, runAgent));
+  assert.equal(result.status, 'aborted');
+  assert.equal(result.guard, 'secret');
+  assert.ok(!existsSync(join(root, 'wiki', 'concepts', 'leak.md')));
+});
+
+test('Guard 1 (editing human prose above the sentinel) aborts and restores', async () => {
+  const root = makeUnit();
+  const cfg = loadConfig(root);
+  const runAgent = async ({ wikiDir }) => {
+    writeFileSync(join(wikiDir, 'concepts', 'existing.md'),
+      '---\ntitle: "Existing"\ntype: concept\n---\n\nREWRITTEN prose.');
+  };
+  const result = await capture(cfg, opts(root, runAgent));
+  assert.equal(result.status, 'aborted');
+  assert.equal(result.guard, 'sentinel');
+  assert.equal(readFileSync(join(root, 'wiki', 'concepts', 'existing.md'), 'utf-8'),
+    '---\ntitle: "Existing"\ntype: concept\n---\n\nHuman prose.');
+});
+
+test('Guard 0 (writing outside wiki/) aborts, removes stray, leaves wiki untouched', async () => {
+  const root = makeUnit();
+  const cfg = loadConfig(root);
+  const runAgent = async ({ wikiDir }) => {
+    writeFileSync(join(wikiDir, '..', 'raw', 'stray.md'), 'AKIAIOSFODNN7EXAMPLE');
+    writeFileSync(join(wikiDir, 'concepts', 'ok.md'), '---\ntitle: "Ok"\ntype: concept\n---\nbody');
+  };
+  const result = await capture(cfg, opts(root, runAgent));
+  assert.equal(result.status, 'aborted');
+  assert.equal(result.guard, 'containment');
+  assert.ok(!existsSync(join(root, 'raw', 'stray.md')));
+  assert.ok(!existsSync(join(root, 'wiki', 'concepts', 'ok.md')));
+});
+
+test('Guard 3 (new page missing frontmatter) aborts', async () => {
+  const root = makeUnit();
+  const cfg = loadConfig(root);
+  const runAgent = async ({ wikiDir }) => {
+    writeFileSync(join(wikiDir, 'concepts', 'bad.md'), 'no frontmatter here');
+  };
+  const result = await capture(cfg, opts(root, runAgent));
+  assert.equal(result.status, 'aborted');
+  assert.equal(result.guard, 'provenance');
+  assert.ok(!existsSync(join(root, 'wiki', 'concepts', 'bad.md')));
+});
+
+test('agent failure is non-fatal and leaves wiki untouched', async () => {
+  const root = makeUnit();
+  const cfg = loadConfig(root);
+  const runAgent = async () => { throw new Error('boom'); };
+  const result = await capture(cfg, opts(root, runAgent));
+  assert.equal(result.status, 'skipped');
+  assert.match(readFileSync(join(root, 'wiki', 'concepts', 'existing.md'), 'utf-8'), /Human prose\./);
+});
+
+test('agent writes nothing -> status nothing', async () => {
+  const root = makeUnit();
+  const cfg = loadConfig(root);
+  const result = await capture(cfg, opts(root, async () => {}));
+  assert.equal(result.status, 'nothing');
+});
+
+test('dry-run does not invoke the agent and writes nothing', async () => {
+  const root = makeUnit();
+  const cfg = loadConfig(root);
+  let called = false;
+  const result = await capture(cfg, opts(root, async () => { called = true; }, { dryRun: true }));
+  assert.equal(called, false);
+  assert.equal(result.status, 'nothing');
+  assert.ok(!existsSync(join(root, 'wiki', '_manifest.json')));
+});
+```
+
+- [ ] **Step 2: Run the test to verify it fails**
+
+Run: `node --import tsx --test tests/capture.test.mjs`
+Expected: FAIL — Cannot find module.
+
+- [ ] **Step 3: Implement the orchestration**
+
+Create `scripts/lib/capture.ts`:
+
+```ts
+import { readFile, writeFile, appendFile } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import { join } from 'node:path';
+import type { CosmicConfig } from './config.ts';
+import { redact, scan } from './secret-filter.ts';
+import { parseTranscript, renderTranscript } from './transcript.ts';
+import { snapshot, diffSnapshots, restore, type Snapshot, type IgnoreFn } from './wiki-snapshot.ts';
+import { collectPages, buildSidecars, writeSidecars } from './manifest.ts';
+import { check } from './check.ts';
+import { SENTINEL, sessionIdFromPath, aboveSentinelUnchanged, stampProvenance } from './capture-guards.ts';
+
+export type RunAgent = (args: {
+  contract: string;
+  transcript: string;
+  wikiDir: string;
+  env: Record<string, string>;
+}) => Promise<void>;
+
+export type CaptureOptions = {
+  transcriptPath: string;
+  dryRun?: boolean;
+  runAgent?: RunAgent;
+  now?: () => string;
+};
+
+export type CaptureResult = {
+  status: 'captured' | 'nothing' | 'skipped' | 'aborted';
+  reason?: string;
+  created: string[];
+  appended: string[];
+  guard?: 'containment' | 'sentinel' | 'secret' | 'provenance';
+};
+
+// Generated sidecars and binary assets are not part of the agent's domain.
+const SIDECARS = new Set(['_manifest.json', '_backlinks.json', '_toc.json']);
+const wikiIgnore: IgnoreFn = (rel) =>
+  rel.split('/')[0] === 'assets' || SIDECARS.has(rel.split('/').pop()!);
+// Containment: prune the unit's big/irrelevant trees; everything else
+// outside wiki/ (e.g. raw/, root files) must stay untouched by the agent.
+const OUTSIDE_PRUNE = new Set(['wiki', 'site', 'node_modules', '.git']);
+const outsideIgnore: IgnoreFn = (rel) => OUTSIDE_PRUNE.has(rel.split('/')[0]);
+
+export const DEFAULT_CONTRACT = `You are an autonomous CosmicMind capture agent.
+Input: a REDACTED session transcript. Extract only CONFIRMED, STABLE project
+knowledge that belongs in this wiki per wiki/_scope.md.
+- First read wiki/_scope.md and wiki/_manifest.json (dedup against existing pages).
+- Capture ONLY: architecture decisions, conventions, the WHY behind decisions,
+  confirmed domain facts, stable gotchas.
+- NEVER capture: secrets, credentials, PII, speculation, half-formed/unresolved
+  ideas, transient chatter, anything out of scope. When in doubt, do not capture.
+- New knowledge: create a new .md page under the right type folder, with
+  frontmatter including title and type. Do NOT set captured/* fields — the tool
+  stamps them.
+- Existing page: append ONLY below a line containing exactly:
+  ${SENTINEL}
+  Never modify anything above that marker.
+- Write ONLY inside the wiki/ directory.`;
+
+async function loadContract(config: CosmicConfig): Promise<string> {
+  try {
+    return await readFile(join(config.configDir, 'capture-contract.md'), 'utf-8');
+  } catch {
+    return DEFAULT_CONTRACT;
+  }
+}
+
+const defaultRunAgent: RunAgent = ({ contract, transcript, wikiDir, env }) =>
+  new Promise<void>((resolve, reject) => {
+    const prompt = `${contract}\n\n# Session transcript (redacted)\n\n${transcript}`;
+    const child = spawn('claude', ['-p'], {
+      cwd: join(wikiDir, '..'),
+      env: { ...process.env, ...env },
+      stdio: ['pipe', 'inherit', 'inherit'],
+    });
+    child.on('error', reject);
+    child.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`claude exited ${code}`))));
+    child.stdin.write(prompt);
+    child.stdin.end();
+  });
+
+async function appendLog(config: CosmicConfig, entry: string): Promise<void> {
+  await appendFile(join(config.wikiDir, 'log.md'), `\n${entry}\n`);
+}
+
+export async function capture(config: CosmicConfig, opts: CaptureOptions): Promise<CaptureResult> {
+  const now = opts.now ?? (() => new Date().toISOString());
+  const sessionId = sessionIdFromPath(opts.transcriptPath);
+  const empty = { created: [], appended: [] };
+
+  let raw: string;
+  try {
+    raw = await readFile(opts.transcriptPath, 'utf-8');
+  } catch {
+    return { status: 'skipped', reason: 'transcript unreadable', ...empty };
+  }
+  const turns = parseTranscript(raw);
+  if (turns.length === 0) return { status: 'skipped', reason: 'empty transcript', ...empty };
+
+  const { text: redacted } = redact(renderTranscript(turns));
+  if (opts.dryRun) return { status: 'nothing', reason: 'dry-run', ...empty };
+
+  const before = await snapshot(config.wikiDir, wikiIgnore);
+  const outsideBefore = await snapshot(config.configDir, outsideIgnore);
+
+  const runAgent = opts.runAgent ?? defaultRunAgent;
+  try {
+    await runAgent({ contract: await loadContract(config), transcript: redacted, wikiDir: config.wikiDir, env: { COSMICMIND_CAPTURE: '1' } });
+  } catch (err) {
+    await restore(before, config.wikiDir, wikiIgnore);
+    return { status: 'skipped', reason: `agent failed: ${err instanceof Error ? err.message : String(err)}`, ...empty };
+  }
+
+  // Guard 0: containment.
+  const outsideDiff = diffSnapshots(outsideBefore, await snapshot(config.configDir, outsideIgnore));
+  if (outsideDiff.created.length || outsideDiff.modified.length) {
+    await restore(outsideBefore, config.configDir, outsideIgnore);
+    await restore(before, config.wikiDir, wikiIgnore);
+    return abort('containment', `wrote outside wiki/: ${[...outsideDiff.created, ...outsideDiff.modified].join(', ')}`);
+  }
+
+  const d = diffSnapshots(before, await snapshot(config.wikiDir, wikiIgnore));
+  if (d.created.length === 0 && d.modified.length === 0) return { status: 'nothing', ...empty };
+
+  // Guard 1: human-content protection on modified pages.
+  for (const rel of d.modified) {
+    const after = await readFile(join(config.wikiDir, rel), 'utf-8');
+    if (!aboveSentinelUnchanged(before.get(rel)!, after)) {
+      await restore(before, config.wikiDir, wikiIgnore);
+      return abort('sentinel', `human content modified in ${rel}`);
+    }
+  }
+
+  // Guard 2: secret re-scan on every changed file.
+  for (const rel of [...d.created, ...d.modified]) {
+    const content = await readFile(join(config.wikiDir, rel), 'utf-8');
+    if (scan(content).length > 0) {
+      await restore(before, config.wikiDir, wikiIgnore);
+      return abort('secret', `secret detected in ${rel}`);
+    }
+  }
+
+  // Guard 3: provenance stamp on new pages.
+  for (const rel of d.created) {
+    const file = join(config.wikiDir, rel);
+    const stamped = stampProvenance(await readFile(file, 'utf-8'), now(), sessionId);
+    if (stamped === null) {
+      await restore(before, config.wikiDir, wikiIgnore);
+      return abort('provenance', `new page ${rel} lacks required frontmatter`);
+    }
+    await writeFile(file, stamped);
+  }
+
+  // Success: regenerate sidecars, run a non-blocking check, append the log.
+  await writeSidecars(config, buildSidecars(await collectPages(config), config));
+  const report = await check(config);
+  const checkLine = report.warnings.length ? report.warnings.join('; ') : '0 issues';
+  await appendLog(config,
+    `## [${now().slice(0, 10)}] capture | session ${sessionId}\n` +
+    (d.created.length ? `- New: ${d.created.join(', ')}\n` : '') +
+    (d.modified.length ? `- Appended: ${d.modified.join(', ')}\n` : '') +
+    `- check: ${checkLine}`);
+
+  return { status: 'captured', created: d.created, appended: d.modified };
+
+  function abort(guard: CaptureResult['guard'], reason: string): CaptureResult {
+    return { status: 'aborted', guard, reason, ...empty };
+  }
+}
+```
+
+- [ ] **Step 4: Run the test to verify it passes**
+
+Run: `node --import tsx --test tests/capture.test.mjs`
+Expected: PASS — all 9 tests.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add scripts/lib/capture.ts tests/capture.test.mjs
+git commit -m "feat: add capture orchestration with deterministic safety guards"
+```
+
+---
+
+## Task 6: Ship the default capture contract
+
+**Files:**
+- Create: `capture-contract.md`
+- Create: `tests/capture-contract.test.mjs`
+
+- [ ] **Step 1: Write the failing test (contract file overrides the built-in default)**
+
+Create `tests/capture-contract.test.mjs`:
+
+```js
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { SENTINEL } from '../scripts/lib/capture-guards.ts';
+
+const repoRoot = resolve(fileURLToPath(new URL('.', import.meta.url)), '..');
+
+test('the shipped capture-contract.md exists and mentions the sentinel + secret rule', () => {
+  const p = resolve(repoRoot, 'capture-contract.md');
+  assert.ok(existsSync(p), 'capture-contract.md must exist at the unit root');
+  const text = readFileSync(p, 'utf-8');
+  assert.ok(text.includes(SENTINEL), 'contract must show the exact sentinel marker');
+  assert.match(text, /NEVER capture/i);
+  assert.match(text, /wiki\//);
+});
+```
+
+- [ ] **Step 2: Run the test to verify it fails**
+
+Run: `node --import tsx --test tests/capture-contract.test.mjs`
+Expected: FAIL — `capture-contract.md must exist`.
+
+- [ ] **Step 3: Create the contract file**
+
+Create `capture-contract.md`:
+
+```markdown
+# CosmicMind Capture Contract
+
+You are an autonomous CosmicMind **capture agent**. You are given a
+**redacted** session transcript. Your job is to extract CONFIRMED, STABLE
+project knowledge that belongs in this wiki and write it as wiki pages.
+
+## Before writing
+
+1. Read `wiki/_scope.md` (Stage 0) — know what this wiki is for and its
+   granularity/spinoff rules.
+2. Read `wiki/_manifest.json` (Stage 1) — know which pages already exist,
+   so you UPDATE rather than duplicate.
+
+## Capture ONLY
+
+- Architecture and design decisions, and the **why** behind them.
+- Conventions, naming, workflows the project has settled on.
+- Confirmed domain facts and stable "gotchas".
+
+## NEVER capture
+
+- Secrets, credentials, API keys, tokens, PII. (The transcript is
+  pre-redacted, but if any remnant remains, do not reproduce it.)
+- Speculation, half-formed or unresolved ideas, things still being debated.
+- Transient task chatter ("now run the tests", "fix this typo").
+- Anything outside this wiki's scope. **When in doubt, do not capture.**
+
+## Where to write
+
+- **New knowledge** → create a new Markdown page under the right type
+  folder (`entities/`, `concepts/`, `topics/`, `notes/`) per the scope's
+  `default_types`/`spinoff_rules`. Include frontmatter with at least
+  `title` and `type`. Do **not** set `captured`/`captured_at`/`captured_from`
+  — the capture tool stamps those deterministically.
+- **Existing page** → append ONLY below a line containing exactly this
+  marker, never touching anything above it:
+
+  <!-- cosmicmind:captured -->
+
+  Under it, add a dated, sourced bullet list, e.g.:
+
+  <!-- cosmicmind:captured -->
+  ### Captured 2026-05-31 (session a1b2c3)
+  - <confirmed fact>
+
+## Hard rules
+
+- Write ONLY inside the `wiki/` directory. Never touch `raw/`, `site/`,
+  config, or code.
+- In `headless` mode the `publish` flag is inert — ignore it.
+- Prefer fewer, higher-confidence entries over many speculative ones.
+```
+
+Note: the marker line `<!-- cosmicmind:captured -->` must be byte-identical
+to `SENTINEL` in `scripts/lib/capture-guards.ts`.
+
+- [ ] **Step 4: Run the test to verify it passes**
+
+Run: `node --import tsx --test tests/capture-contract.test.mjs`
+Expected: PASS.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add capture-contract.md tests/capture-contract.test.mjs
+git commit -m "feat: ship the default capture contract"
+```
+
+---
+
+## Task 7: Wire the `capture` CLI subcommand + rebuild bundle
+
+**Files:**
+- Modify: `scripts/cli.ts`
+- Regenerate: `cosmicmind.mjs`
+
+- [ ] **Step 1: Add the subcommand to the dispatcher**
+
+In `scripts/cli.ts`, add two imports near the other lib imports (the bundle
+is ESM — use `import`, never `require`):
+
+```ts
+import { basename } from 'node:path';
+import { capture } from './lib/capture.ts';
+```
+
+Then add this branch inside `main()`, immediately before the final
+`console.error(\`Unknown command: ${cmd}...\`)` line:
+
+```ts
+  if (cmd === 'capture') {
+    const args = process.argv.slice(3);
+    const tIdx = args.indexOf('--transcript');
+    const transcriptPath = tIdx >= 0 ? args[tIdx + 1] : undefined;
+    if (!transcriptPath) {
+      console.error('capture: --transcript <path> is required.');
+      process.exit(1);
+    }
+    const result = await capture(config, { transcriptPath, dryRun: args.includes('--dry-run') });
+    if (result.status === 'captured') {
+      console.log(`capture: ${result.created.length} new, ${result.appended.length} appended (session ${basename(transcriptPath)}).`);
+    } else if (result.status === 'aborted') {
+      console.log(`capture: aborted by ${result.guard} guard — ${result.reason}. wiki/ left unchanged.`);
+      process.exitCode = 1;
+    } else {
+      console.log(`capture: ${result.status}${result.reason ? ` (${result.reason})` : ''}.`);
+    }
+    return;
+  }
+```
+
+Also update the unknown-command usage line to list `capture`:
+
+```ts
+  console.error(`Unknown command: ${cmd}. Use one of: manifest, check, add-site, capture.`);
+```
+
+- [ ] **Step 2: Rebuild the bundle**
+
+Run: `npm run build:cli`
+Expected: prints `Built cosmicmind.mjs`. The artifact now includes the capture pipeline.
+
+- [ ] **Step 3: Verify the CLI wiring with a dry run**
+
+Run:
+
+```bash
+printf '%s\n' '{"message":{"role":"user","content":"We decided to use Astro."}}' > /tmp/cm-sess.jsonl
+node cosmicmind.mjs capture --transcript /tmp/cm-sess.jsonl --dry-run
+```
+
+Expected: prints `capture: nothing (dry-run).` and writes nothing. (`--dry-run` never invokes `claude`.)
+
+- [ ] **Step 4: Run the full suite**
+
+Run: `npm test`
+Expected: PASS — all tests across all files (pretest rebuilds the bundle). If running tests dirtied the repo's `wiki/` sidecars, restore them: `git checkout wiki/_manifest.json wiki/_backlinks.json wiki/_toc.json`.
+
+- [ ] **Step 5: Verify the bundle is not stale**
+
+Run: `npm run verify:bundle`
+Expected: exit 0.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add scripts/cli.ts cosmicmind.mjs
+git commit -m "feat: wire the capture subcommand into the CLI"
+```
+
+---
+
+## Task 8: Final verification + manual integration check
+
+**Files:** none (verification only)
+
+- [ ] **Step 1: Clean build + full suite**
+
+Run:
+
+```bash
+rm -f cosmicmind.mjs && npm run build:cli && npm test
+```
+
+Expected: bundle rebuilds; all tests PASS. Restore wiki sidecars if dirtied (`git checkout wiki/_manifest.json wiki/_backlinks.json wiki/_toc.json`).
+
+- [ ] **Step 2: Confirm the bundle is reproducible**
+
+Run: `npm run verify:bundle`
+Expected: exit 0.
+
+- [ ] **Step 3: Manual end-to-end with the REAL agent (documented, not automated)**
+
+This exercises `defaultRunAgent` (the real `claude -p` spawn), which is
+intentionally not unit-tested. It requires the `claude` CLI to be
+installed and authenticated.
+
+Run, from the repo root:
+
+```bash
+# Use a real transcript file if you have one, else craft a small JSONL:
+printf '%s\n' \
+ '{"message":{"role":"user","content":"Decision: CosmicMind stores provenance in frontmatter via captured: auto."}}' \
+ '{"message":{"role":"assistant","content":[{"type":"text","text":"Recorded. captured: auto marks autonomous pages."}]}}' \
+ > /tmp/cm-real.jsonl
+node cosmicmind.mjs capture --transcript /tmp/cm-real.jsonl
+```
+
+Expected (best-effort, model-dependent): either `capture: N new, M appended …`
+with a new/updated page under `wiki/` carrying `captured: auto` provenance
+and a `wiki/log.md` entry, OR `capture: nothing` if the model judged there
+was nothing worth capturing. In all cases: **no secret is written, `wiki/`
+is either cleanly updated or untouched, and git is not touched.**
+
+If `claude` is absent, expect `capture: skipped (agent failed: …)` and an
+untouched `wiki/` — confirm that graceful degradation.
+
+**If the real run reveals the `claude -p` invocation needs different flags**
+(e.g. an explicit `--allowedTools`/permission flag so the agent may use
+Write/Edit), update `defaultRunAgent` in `scripts/lib/capture.ts`
+accordingly, rebuild (`npm run build:cli`), re-verify the suite, and commit
+that adjustment separately. The deterministic guards and tests are
+unaffected by this flag tuning.
+
+- [ ] **Step 4: Restore any test-dirtied state and confirm a clean tree**
+
+Run: `git status --short`
+Expected: clean (restore wiki sidecars if needed). Manual-run artifacts
+under `/tmp` are outside the repo and need no cleanup.
+
+---
+
+## Self-Review Notes
+
+**Spec coverage:**
+- Command `cosmicmind capture --transcript <path> [--dry-run]` → Task 7.
+- Pipeline (read → redact → snapshot → agent → guards → manifest+check → log, no git) → Task 5.
+- Two-layer secret filter (`redact` input, `scan` output) → Task 1 (filter) + Task 5 (used at both points; the redaction test asserts the agent sees redacted text, the secret-guard test asserts output abort).
+- Transcript JSONL parsing → Task 2.
+- Content snapshot / git-independent rollback → Task 3, used by Task 5.
+- Guard 0 containment, Guard 1 sentinel, Guard 2 secret, Guard 3 provenance → Task 4 (pure helpers) + Task 5 (orchestration + containment + abort/rollback), each with a dedicated capture.test case.
+- Provenance frontmatter wrapper-stamped → Task 4 `stampProvenance` + Task 5 Guard 3.
+- Sentinel rule protecting human prose → Task 4 `aboveSentinelUnchanged` + Task 5 Guard 1 + Task 6 contract.
+- Capture contract with built-in default + file override → Task 5 (`DEFAULT_CONTRACT`/`loadContract`) + Task 6 (shipped `capture-contract.md`).
+- `runAgent` injectable seam → Task 5 (type + default + tests inject fakes).
+- Success notice in `wiki/log.md`; working-tree only (no git) → Task 5.
+- Mode-aware, non-blocking check → Task 5 (reuses `check`).
+- Real `claude -p` verified manually, not unit-tested → Task 8.
+
+**Out of scope (per spec), confirmed absent:** PreCompact hook, install-capture, recursion guard, subtree CLAUDE.md, audit listing, intelligent prose merging.
+
+**Type consistency:** `Snapshot`/`IgnoreFn`/`diffSnapshots` (Task 3) used in Task 5; `SENTINEL`/`sessionIdFromPath`/`aboveSentinelUnchanged`/`stampProvenance` (Task 4) used in Task 5; `CosmicConfig`/`loadConfig` (existing) and `collectPages`/`buildSidecars`/`writeSidecars`/`check` (existing) reused. `RunAgent`/`CaptureOptions`/`CaptureResult` defined in Task 5 and consumed by Task 7.
