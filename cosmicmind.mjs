@@ -3515,6 +3515,9 @@ var require_gray_matter = __commonJS({
   }
 });
 
+// scripts/cli.ts
+import { basename as basename2 } from "node:path";
+
 // scripts/lib/config.ts
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -3844,15 +3847,15 @@ ${fm}
 }
 async function listWikiMarkdown(wikiDir) {
   const out = [];
-  async function walk(dir) {
+  async function walk2(dir) {
     for (const e of await readdir2(dir, { withFileTypes: true })) {
       if (e.name.startsWith(".") || e.name.startsWith("_") || e.name === "assets") continue;
       const full = join3(dir, e.name);
-      if (e.isDirectory()) await walk(full);
+      if (e.isDirectory()) await walk2(full);
       else if (e.name.endsWith(".md") && e.name !== "log.md") out.push(full);
     }
   }
-  await walk(wikiDir);
+  await walk2(wikiDir);
   return out;
 }
 async function addSite(config, opts) {
@@ -3884,6 +3887,286 @@ async function addSite(config, opts) {
     await writeSidecars(siteConfig, buildSidecars(collected, siteConfig));
   }
   return { alreadyEnabled: false, publishedCount, report, depsHint };
+}
+
+// scripts/lib/capture.ts
+import { readFile as readFile4, writeFile as writeFile4, appendFile } from "node:fs/promises";
+import { spawn } from "node:child_process";
+import { join as join5 } from "node:path";
+
+// scripts/lib/secret-filter.ts
+var PATTERNS = [
+  { name: "aws-access-key", re: /AKIA[0-9A-Z]{16}/g, replacement: "[REDACTED:aws-access-key]" },
+  { name: "github-token", re: /\b(?:ghp|gho|ghu|ghs|ghr|github_pat)_[A-Za-z0-9_]{20,}/g, replacement: "[REDACTED:github-token]" },
+  { name: "slack-token", re: /xox[baprs]-[A-Za-z0-9-]{10,}/g, replacement: "[REDACTED:slack-token]" },
+  { name: "google-api-key", re: /AIza[0-9A-Za-z_-]{35}/g, replacement: "[REDACTED:google-api-key]" },
+  { name: "openai-key", re: /\bsk-[A-Za-z0-9]{20,}/g, replacement: "[REDACTED:openai-key]" },
+  { name: "private-key", re: /-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----/g, replacement: "[REDACTED:private-key]" },
+  { name: "jwt", re: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, replacement: "[REDACTED:jwt]" },
+  { name: "bearer", re: /\bBearer\s+[A-Za-z0-9._-]{12,}/g, replacement: "[REDACTED:bearer]" },
+  { name: "connection-string", re: /\b(?:postgres|postgresql|mysql|mongodb(?:\+srv)?|redis|amqp):\/\/[^\s:@/]+:[^\s:@/]+@\S+/g, replacement: "[REDACTED:connection-string]" },
+  // Matches KEY=VALUE assignments where the key ends in a secret-like word, even inline in a line.
+  { name: "env-secret", re: /\b[A-Z][A-Z0-9_]*(?:SECRET|TOKEN|KEY|PASSWORD|PRIVATE)[A-Z0-9_]*\s*=\s*\S{8,}/g, replacement: "[REDACTED:env-secret]" }
+];
+function scan(text) {
+  const hits = [];
+  for (const p of PATTERNS) {
+    for (const m of text.matchAll(p.re)) hits.push({ name: p.name, match: m[0] });
+  }
+  return hits;
+}
+function redact(text) {
+  const hits = scan(text);
+  let out = text;
+  for (const p of PATTERNS) out = out.replace(p.re, p.replacement);
+  return { text: out, hits };
+}
+
+// scripts/lib/transcript.ts
+function extractText(content) {
+  if (typeof content === "string") return content.trim();
+  if (Array.isArray(content)) {
+    return content.filter((b) => !!b && b.type === "text" && typeof b.text === "string").map((b) => b.text).join("\n").trim();
+  }
+  return "";
+}
+function parseTranscript(jsonl) {
+  const turns = [];
+  for (const line of jsonl.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    let obj;
+    try {
+      obj = JSON.parse(trimmed);
+    } catch {
+      continue;
+    }
+    const msg = obj?.message ?? obj;
+    const role = msg?.role;
+    if (role !== "user" && role !== "assistant") continue;
+    const text = extractText(msg?.content);
+    if (text) turns.push({ role, text });
+  }
+  return turns;
+}
+function renderTranscript(turns) {
+  return turns.map((t) => `## ${t.role}
+${t.text}`).join("\n\n");
+}
+
+// scripts/lib/wiki-snapshot.ts
+import { readdir as readdir3, readFile as readFile3, writeFile as writeFile3, mkdir, rm, rmdir } from "node:fs/promises";
+import { join as join4, relative as relative2, dirname as dirname2 } from "node:path";
+async function walk(dir, base, ignore, out) {
+  for (const e of await readdir3(dir, { withFileTypes: true })) {
+    const full = join4(dir, e.name);
+    const rel = relative2(base, full).replace(/\\/g, "/");
+    if (ignore?.(rel, e.isDirectory())) continue;
+    if (e.isDirectory()) await walk(full, base, ignore, out);
+    else out.push(rel);
+  }
+}
+async function snapshot(dir, ignore) {
+  const snap = /* @__PURE__ */ new Map();
+  const files = [];
+  try {
+    await walk(dir, dir, ignore, files);
+  } catch {
+    return snap;
+  }
+  for (const rel of files) snap.set(rel, await readFile3(join4(dir, rel), "utf-8"));
+  return snap;
+}
+function diffSnapshots(before, after) {
+  const created = [];
+  const modified = [];
+  const deleted = [];
+  for (const [rel, content] of after) {
+    if (!before.has(rel)) created.push(rel);
+    else if (before.get(rel) !== content) modified.push(rel);
+  }
+  for (const rel of before.keys()) if (!after.has(rel)) deleted.push(rel);
+  return { created: created.sort(), modified: modified.sort(), deleted: deleted.sort() };
+}
+async function diff(before, dir, ignore) {
+  return diffSnapshots(before, await snapshot(dir, ignore));
+}
+async function restore(before, dir, ignore) {
+  const d = await diff(before, dir, ignore);
+  for (const rel of d.created) await rm(join4(dir, rel), { force: true });
+  for (const rel of [...d.modified, ...d.deleted]) {
+    const full = join4(dir, rel);
+    await mkdir(dirname2(full), { recursive: true });
+    await writeFile3(full, before.get(rel));
+  }
+  const dirs = [...new Set(d.created.map((rel) => dirname2(rel)).filter((p) => p !== "."))].sort((a, b) => b.split("/").length - a.split("/").length);
+  for (const rel of dirs) {
+    try {
+      await rmdir(join4(dir, rel));
+    } catch {
+    }
+  }
+}
+
+// scripts/lib/capture-guards.ts
+import { basename } from "node:path";
+var SENTINEL = "<!-- cosmicmind:captured -->";
+function sessionIdFromPath(p) {
+  return basename(p).replace(/\.[^.]+$/, "");
+}
+function aboveSentinelUnchanged(before, after) {
+  const idx = after.indexOf(SENTINEL);
+  if (idx === -1) return false;
+  const aboveAfter = after.slice(0, idx);
+  const bidx = before.indexOf(SENTINEL);
+  if (bidx !== -1) return aboveAfter === before.slice(0, bidx);
+  return aboveAfter.startsWith(before) && aboveAfter.slice(before.length).trim() === "";
+}
+function stampProvenance(text, capturedAt, sessionId) {
+  const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (!m) return null;
+  let fm = m[1];
+  if (!/^title:/m.test(fm) || !/^type:/m.test(fm)) return null;
+  fm = fm.split("\n").filter((l) => !/^(captured|captured_at|captured_from):/.test(l)).join("\n");
+  const lines = [
+    "captured: auto",
+    `captured_at: ${capturedAt}`,
+    `captured_from: ${sessionId}`
+  ];
+  if (!/^capture_confidence:/m.test(fm)) lines.push("capture_confidence: medium");
+  const injected = `${lines.join("\n")}
+${fm}`;
+  return text.replace(/^---\r?\n[\s\S]*?\r?\n---/, () => `---
+${injected}
+---`);
+}
+
+// scripts/lib/capture.ts
+var SIDECARS = /* @__PURE__ */ new Set(["_manifest.json", "_backlinks.json", "_toc.json"]);
+var wikiIgnore = (rel) => rel.split("/")[0] === "assets" || SIDECARS.has(rel.split("/").pop());
+var OUTSIDE_PRUNE = /* @__PURE__ */ new Set(["wiki", "site", "node_modules", ".git"]);
+var outsideIgnore = (rel) => OUTSIDE_PRUNE.has(rel.split("/")[0]);
+var DEFAULT_CONTRACT = `You are an autonomous CosmicMind capture agent.
+Input: a REDACTED session transcript. Extract only CONFIRMED, STABLE project
+knowledge that belongs in this wiki per wiki/_scope.md.
+- First read wiki/_scope.md and wiki/_manifest.json (dedup against existing pages).
+- Capture ONLY: architecture decisions, conventions, the WHY behind decisions,
+  confirmed domain facts, stable gotchas.
+- NEVER capture: secrets, credentials, PII, speculation, half-formed/unresolved
+  ideas, transient chatter, anything out of scope. When in doubt, do not capture.
+- New knowledge: create a new .md page under the right type folder, with
+  frontmatter including title and type. Do NOT set captured/* fields \u2014 the tool
+  stamps them.
+- Existing page: append ONLY below a line containing exactly:
+  ${SENTINEL}
+  Never modify anything above that marker.
+- Write ONLY inside the wiki/ directory.`;
+async function loadContract(config) {
+  try {
+    return await readFile4(join5(config.configDir, "capture-contract.md"), "utf-8");
+  } catch {
+    return DEFAULT_CONTRACT;
+  }
+}
+var AGENT_TIMEOUT_MS = 5 * 60 * 1e3;
+var defaultRunAgent = ({ contract, transcript, wikiDir, env }) => new Promise((resolve2, reject) => {
+  const prompt = `${contract}
+
+# Session transcript (redacted)
+
+${transcript}`;
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), AGENT_TIMEOUT_MS);
+  const child = spawn("claude", ["-p"], {
+    cwd: join5(wikiDir, ".."),
+    env: { ...process.env, ...env },
+    stdio: ["pipe", "inherit", "inherit"],
+    signal: ac.signal
+  });
+  child.on("error", (err) => {
+    clearTimeout(timer);
+    reject(err);
+  });
+  child.on("close", (code) => {
+    clearTimeout(timer);
+    code === 0 ? resolve2() : reject(new Error(`claude exited ${code}`));
+  });
+  child.stdin.end(prompt);
+});
+async function appendLog(config, entry) {
+  await appendFile(join5(config.wikiDir, "log.md"), `
+${entry}
+`);
+}
+async function capture(config, opts) {
+  const now = opts.now ?? (() => (/* @__PURE__ */ new Date()).toISOString());
+  const sessionId = sessionIdFromPath(opts.transcriptPath);
+  const empty = { created: [], appended: [] };
+  let raw;
+  try {
+    raw = await readFile4(opts.transcriptPath, "utf-8");
+  } catch {
+    return { status: "skipped", reason: "transcript unreadable", ...empty };
+  }
+  const turns = parseTranscript(raw);
+  if (turns.length === 0) return { status: "skipped", reason: "empty transcript", ...empty };
+  const { text: redacted } = redact(renderTranscript(turns));
+  if (opts.dryRun) return { status: "nothing", reason: "dry-run", ...empty };
+  const before = await snapshot(config.wikiDir, wikiIgnore);
+  const outsideBefore = await snapshot(config.configDir, outsideIgnore);
+  const runAgent = opts.runAgent ?? defaultRunAgent;
+  try {
+    await runAgent({ contract: await loadContract(config), transcript: redacted, wikiDir: config.wikiDir, env: { COSMICMIND_CAPTURE: "1" } });
+  } catch (err) {
+    await restore(before, config.wikiDir, wikiIgnore);
+    return { status: "skipped", reason: `agent failed: ${err instanceof Error ? err.message : String(err)}`, ...empty };
+  }
+  const outsideDiff = diffSnapshots(outsideBefore, await snapshot(config.configDir, outsideIgnore));
+  if (outsideDiff.created.length || outsideDiff.modified.length) {
+    await restore(outsideBefore, config.configDir, outsideIgnore);
+    await restore(before, config.wikiDir, wikiIgnore);
+    return abort("containment", `wrote outside wiki/: ${[...outsideDiff.created, ...outsideDiff.modified].join(", ")}`);
+  }
+  const d = diffSnapshots(before, await snapshot(config.wikiDir, wikiIgnore));
+  if (d.created.length === 0 && d.modified.length === 0) return { status: "nothing", ...empty };
+  for (const rel of d.modified) {
+    const after = await readFile4(join5(config.wikiDir, rel), "utf-8");
+    if (!aboveSentinelUnchanged(before.get(rel), after)) {
+      await restore(before, config.wikiDir, wikiIgnore);
+      return abort("sentinel", `human content modified in ${rel}`);
+    }
+  }
+  for (const rel of [...d.created, ...d.modified]) {
+    const content = await readFile4(join5(config.wikiDir, rel), "utf-8");
+    if (scan(content).length > 0) {
+      await restore(before, config.wikiDir, wikiIgnore);
+      return abort("secret", `secret detected in ${rel}`);
+    }
+  }
+  const capturedAt = now();
+  for (const rel of d.created) {
+    const file = join5(config.wikiDir, rel);
+    const stamped = stampProvenance(await readFile4(file, "utf-8"), capturedAt, sessionId);
+    if (stamped === null) {
+      await restore(before, config.wikiDir, wikiIgnore);
+      return abort("provenance", `new page ${rel} lacks required frontmatter`);
+    }
+    await writeFile4(file, stamped);
+  }
+  await writeSidecars(config, buildSidecars(await collectPages(config), config));
+  const report = await check(config);
+  const checkLine = report.warnings.length ? report.warnings.join("; ") : "0 issues";
+  await appendLog(
+    config,
+    `## [${capturedAt.slice(0, 10)}] capture | session ${sessionId}
+` + (d.created.length ? `- New: ${d.created.join(", ")}
+` : "") + (d.modified.length ? `- Appended: ${d.modified.join(", ")}
+` : "") + `- check: ${checkLine}`
+  );
+  return { status: "captured", created: d.created, appended: d.modified };
+  function abort(guard, reason) {
+    return { status: "aborted", guard, reason, ...empty };
+  }
 }
 
 // scripts/cli.ts
@@ -3926,7 +4209,26 @@ async function main() {
     for (const c of result.depsHint) console.log(`  ${c}`);
     return;
   }
-  console.error(`Unknown command: ${cmd}. Use one of: manifest, check, add-site.`);
+  if (cmd === "capture") {
+    const args = process.argv.slice(3);
+    const tIdx = args.indexOf("--transcript");
+    const transcriptPath = tIdx >= 0 ? args[tIdx + 1] : void 0;
+    if (!transcriptPath) {
+      console.error("capture: --transcript <path> is required.");
+      process.exit(1);
+    }
+    const result = await capture(config, { transcriptPath, dryRun: args.includes("--dry-run") });
+    if (result.status === "captured") {
+      console.log(`capture: ${result.created.length} new, ${result.appended.length} appended (session ${basename2(transcriptPath)}).`);
+    } else if (result.status === "aborted") {
+      console.log(`capture: aborted by ${result.guard} guard \u2014 ${result.reason}. wiki/ left unchanged.`);
+      process.exitCode = 1;
+    } else {
+      console.log(`capture: ${result.status}${result.reason ? ` (${result.reason})` : ""}.`);
+    }
+    return;
+  }
+  console.error(`Unknown command: ${cmd}. Use one of: manifest, check, add-site, capture.`);
   process.exit(1);
 }
 main().catch((err) => {

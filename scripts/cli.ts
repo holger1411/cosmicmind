@@ -1,7 +1,9 @@
+import { basename } from 'node:path';
 import { loadConfig } from './lib/config.ts';
 import { collectPages, buildSidecars, writeSidecars } from './lib/manifest.ts';
 import { check } from './lib/check.ts';
 import { addSite } from './lib/add-site.ts';
+import { capture } from './lib/capture.ts';
 
 async function main() {
   const cmd = process.argv[2] ?? 'manifest';
@@ -46,7 +48,27 @@ async function main() {
     return;
   }
 
-  console.error(`Unknown command: ${cmd}. Use one of: manifest, check, add-site.`);
+  if (cmd === 'capture') {
+    const args = process.argv.slice(3);
+    const tIdx = args.indexOf('--transcript');
+    const transcriptPath = tIdx >= 0 ? args[tIdx + 1] : undefined;
+    if (!transcriptPath) {
+      console.error('capture: --transcript <path> is required.');
+      process.exit(1);
+    }
+    const result = await capture(config, { transcriptPath, dryRun: args.includes('--dry-run') });
+    if (result.status === 'captured') {
+      console.log(`capture: ${result.created.length} new, ${result.appended.length} appended (session ${basename(transcriptPath)}).`);
+    } else if (result.status === 'aborted') {
+      console.log(`capture: aborted by ${result.guard} guard — ${result.reason}. wiki/ left unchanged.`);
+      process.exitCode = 1;
+    } else {
+      console.log(`capture: ${result.status}${result.reason ? ` (${result.reason})` : ''}.`);
+    }
+    return;
+  }
+
+  console.error(`Unknown command: ${cmd}. Use one of: manifest, check, add-site, capture.`);
   process.exit(1);
 }
 
