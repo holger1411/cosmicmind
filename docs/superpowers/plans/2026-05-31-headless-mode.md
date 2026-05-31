@@ -1128,7 +1128,7 @@ git rm scripts/generate-manifest.ts
 
 - [ ] **Step 6: Verify the whole suite passes**
 
-Run: `node --import tsx --test tests/`
+Run: `node --import tsx --test "tests/**/*.test.mjs"`
 Expected: PASS — all tests across all files.
 
 - [ ] **Step 7: Commit**
@@ -1144,13 +1144,14 @@ git commit -m "feat: add cosmicmind CLI dispatcher and bundled zero-dep artifact
 
 **Files:**
 - Modify: `package.json`
-- Create: `cosmicmind.config.json`
+- Verify/ensure: `cosmicmind.config.json` (already created in Task 2)
+- Create: `scripts/build-cli.mjs`
 - Create: `scripts/run-mode.mjs`
 - Modify: `.gitattributes`
 
-- [ ] **Step 1: Create the root config (shipped default: headless)**
+- [ ] **Step 1: Ensure the root config exists (shipped default: headless)**
 
-Create `cosmicmind.config.json`:
+`cosmicmind.config.json` was already created at the repo root in Task 2 (the golden test needs it). Verify its content is exactly:
 
 ```json
 {
@@ -1160,7 +1161,33 @@ Create `cosmicmind.config.json`:
 }
 ```
 
-- [ ] **Step 2: Create the mode-aware dev/build wrapper**
+If it is missing or differs, create/fix it to match. (It is committed already, so it will not appear in this task's commit unless you change it.)
+
+- [ ] **Step 2: Create the esbuild build script**
+
+The bundle needs a two-line banner: the shebang AND a `createRequire` shim, because `gray-matter` is CommonJS and calls `require` at runtime. A shell one-liner cannot carry the embedded newline cleanly, so the build is a small script using esbuild's JS API (deterministic for a given esbuild version, so `verify:bundle` can diff it).
+
+Create `scripts/build-cli.mjs`:
+
+```js
+import { build } from 'esbuild';
+
+await build({
+  entryPoints: ['scripts/cli.ts'],
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+  target: 'node20',
+  outfile: 'cosmicmind.mjs',
+  banner: {
+    js: '#!/usr/bin/env node\nimport { createRequire } from "module"; const require = createRequire(import.meta.url);',
+  },
+});
+
+console.log('Built cosmicmind.mjs');
+```
+
+- [ ] **Step 3: Create the mode-aware dev/build wrapper**
 
 Create `scripts/run-mode.mjs`:
 
@@ -1198,7 +1225,7 @@ if (mode !== 'site') {
 execFileSync('npm', ['--prefix', 'site', 'run', task], { stdio: 'inherit' });
 ```
 
-- [ ] **Step 3: Rewrite the package.json scripts and add esbuild**
+- [ ] **Step 4: Rewrite the package.json scripts and add esbuild**
 
 Replace the `scripts` and `devDependencies` blocks in `package.json` so the file reads:
 
@@ -1211,7 +1238,7 @@ Replace the `scripts` and `devDependencies` blocks in `package.json` so the file
   "description": "An open-source LLM-maintained wiki compiler, with an optional Astro delivery layer.",
   "license": "MIT",
   "scripts": {
-    "build:cli": "esbuild scripts/cli.ts --bundle --platform=node --format=esm --target=node20 --banner:js='#!/usr/bin/env node' --outfile=cosmicmind.mjs",
+    "build:cli": "node scripts/build-cli.mjs",
     "verify:bundle": "npm run build:cli && git diff --exit-code -- cosmicmind.mjs",
     "manifest": "node cosmicmind.mjs manifest",
     "check": "node cosmicmind.mjs check",
@@ -1221,7 +1248,7 @@ Replace the `scripts` and `devDependencies` blocks in `package.json` so the file
     "preview": "npm --prefix site run preview",
     "install:all": "npm install && npm --prefix site install",
     "pretest": "npm run build:cli",
-    "test": "node --import tsx --test tests/",
+    "test": "node --import tsx --test \"tests/**/*.test.mjs\"",
     "prepare": "npm run build:cli"
   },
   "devDependencies": {
@@ -1234,12 +1261,17 @@ Replace the `scripts` and `devDependencies` blocks in `package.json` so the file
 }
 ```
 
-- [ ] **Step 4: Install esbuild**
+- [ ] **Step 5: Install esbuild and rebuild the canonical bundle**
 
 Run: `npm install`
 Expected: `esbuild` added; `prepare` runs `build:cli` and (re)writes `cosmicmind.mjs`.
 
-- [ ] **Step 5: Mark generated files in .gitattributes**
+Then rebuild explicitly so the committed artifact is produced by the *pinned* esbuild (this is what makes `verify:bundle` reproducible):
+
+Run: `npm run build:cli`
+Expected: `Built cosmicmind.mjs`. `head -2 cosmicmind.mjs` shows the shebang then the `createRequire` line. `node cosmicmind.mjs manifest` still works. The bundle bytes from Task 6 (built via `npx esbuild`) may change here to match the pinned esbuild version — that is expected; this commit carries the canonical artifact.
+
+- [ ] **Step 6: Mark generated files in .gitattributes**
 
 Replace `.gitattributes` with:
 
@@ -1250,7 +1282,7 @@ wiki/_toc.json linguist-generated=true
 cosmicmind.mjs linguist-generated=true
 ```
 
-- [ ] **Step 6: Verify both modes behave correctly**
+- [ ] **Step 7: Verify both modes behave correctly**
 
 Run: `npm run dev`
 Expected: manifest regenerates, then prints `Headless mode: skipping Astro dev...` and exits 0 (no Astro install needed).
@@ -1258,10 +1290,15 @@ Expected: manifest regenerates, then prints `Headless mode: skipping Astro dev..
 Run: `npm test`
 Expected: PASS — all test files.
 
-- [ ] **Step 7: Commit**
+Run: `npm run verify:bundle`
+Expected: exit 0 — the freshly rebuilt `cosmicmind.mjs` is byte-identical to the one you are about to commit. (If it is non-zero here, you have not committed the rebuilt artifact yet; that is fine — proceed to commit, and it will pass in Task 10.)
+
+- [ ] **Step 8: Commit**
+
+Before committing, ensure running the tests did not leave the repo's `wiki/` sidecars modified (`git status`); if so, `git checkout wiki/_manifest.json wiki/_backlinks.json wiki/_toc.json`. Then:
 
 ```bash
-git add package.json package-lock.json cosmicmind.config.json scripts/run-mode.mjs .gitattributes cosmicmind.mjs
+git add package.json package-lock.json scripts/build-cli.mjs scripts/run-mode.mjs .gitattributes cosmicmind.mjs
 git commit -m "feat: mode-aware npm scripts, headless default config, esbuild build"
 ```
 
