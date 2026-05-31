@@ -1,0 +1,5 @@
+{
+  "mode": "headless",
+  "paths": { "wiki": "wiki", "raw": "raw" },
+  "site": { "enabled": false }
+}
