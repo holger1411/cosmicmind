@@ -2752,7 +2752,7 @@ var require_dumper = __commonJS({
       return hasFoldableLine ? STYLE_FOLDED : STYLE_LITERAL;
     }
     function writeScalar(state, string, level, iskey) {
-      state.dump = (function() {
+      state.dump = function() {
         if (string.length === 0) {
           return "''";
         }
@@ -2779,7 +2779,7 @@ var require_dumper = __commonJS({
           default:
             throw new YAMLException("impossible error: invalid scalar style");
         }
-      })();
+      }();
     }
     function blockHeader(string, indentPerLevel) {
       var indentIndicator = needIndentIndicator(string) ? String(indentPerLevel) : "";
@@ -2793,12 +2793,12 @@ var require_dumper = __commonJS({
     }
     function foldString(string, width) {
       var lineRe = /(\n+)([^\n]*)/g;
-      var result = (function() {
+      var result = function() {
         var nextLF = string.indexOf("\n");
         nextLF = nextLF !== -1 ? nextLF : string.length;
         lineRe.lastIndex = nextLF;
         return foldLine(string.slice(0, nextLF), width);
-      })();
+      }();
       var prevMoreIndented = string[0] === "\n" || string[0] === " ";
       var moreIndented;
       var match;
