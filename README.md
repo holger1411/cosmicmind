@@ -24,6 +24,29 @@ that turns all of it into something an LLM can actually run.
 [karpathy-gist]: https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f
 [scope]: ./wiki/_scope.md
 
+## Two modes: headless and site
+
+CosmicMind runs in two modes, selected by `cosmicmind.config.json`:
+
+- **`headless`** (the shipped default) — the wiki is maintained as
+  cross-referencing Markdown with an inbox and generated JSON sidecars,
+  but **no website**. Drop the unit into any code repository as a
+  subfolder (e.g. `docs-wiki/`) and use it as an internal, AI-navigable
+  documentation layer. The generator is a single dependency-free file
+  (`cosmicmind.mjs`) — `node cosmicmind.mjs manifest`, no `npm install`.
+- **`site`** — the optional Astro delivery layer renders the same `wiki/`
+  as a static website. Activate it later with `npm run add-site`.
+
+The progression is deliberate: start a project headless, accumulate docs
+as you build, and add the website only when you need to publish them.
+
+| Command | Headless | Site |
+|---|---|---|
+| `node cosmicmind.mjs manifest` | regenerate sidecars | regenerate sidecars |
+| `node cosmicmind.mjs check` | broken-link / source health | + draft/orphan checks |
+| `npm run dev` | refresh sidecars, no server | Astro dev server |
+| `npm run add-site` | switch to site mode | — |
+
 ## The demo wiki is the documentation
 
 When you `npm run dev` a freshly cloned CosmicMind, the site that

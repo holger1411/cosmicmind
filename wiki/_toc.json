@@ -1,4 +1,21 @@
 {
+  "concepts/headless-mode": [
+    {
+      "level": 2,
+      "slug": "the-mode-switch",
+      "text": "The mode switch"
+    },
+    {
+      "level": 2,
+      "slug": "zero-install-footprint",
+      "text": "Zero install footprint"
+    },
+    {
+      "level": 2,
+      "slug": "becoming-a-website",
+      "text": "Becoming a website"
+    }
+  ],
   "concepts/llm-maintained-wiki": [
     {
       "level": 2,
@@ -370,6 +387,11 @@
       "level": 3,
       "slug": "3-start-ingesting",
       "text": "3. Start ingesting"
+    },
+    {
+      "level": 2,
+      "slug": "headless-vs-site-mode",
+      "text": "Headless vs. site mode"
     },
     {
       "level": 2,

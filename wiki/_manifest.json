@@ -1,6 +1,6 @@
 {
   "$schema": "https://cosmicmind.dev/manifest-schema.json",
-  "generated": "2026-04-08T07:46:11.477Z",
+  "generated": "2026-05-31T15:47:21.053Z",
   "site": {
     "title": "CosmicMind — Documentation & Demo Wiki",
     "description": "This wiki is a self-referential instance of CosmicMind itself. It documents the project's architecture, influences, dependencies, workflows, and usage — and it ships as the demo content that a freshly cloned repo renders out of the box. A reader who walks through the pages learns how CosmicMind works by watching CosmicMind work.",
@@ -46,13 +46,41 @@
     "lead_paragraph_principle": "Every page's first paragraph must be a self-contained \"scan\" that\nsurfaces what the page is about and names its primary cross-\nreferences via inline links. A reader should recognise the role of\nthe page in one paragraph without scrolling. For a docs wiki this\nmatters double: most visitors will scan rather than read.\n"
   },
   "stats": {
-    "total_pages": 13,
+    "total_pages": 14,
     "published": 13,
-    "drafts": 0,
-    "total_words": 9909,
-    "tag_count": 26
+    "drafts": 1,
+    "total_words": 10211,
+    "tag_count": 27
   },
   "pages": [
+    {
+      "id": "concepts/headless-mode",
+      "title": "Headless Mode",
+      "type": "concept",
+      "tags": [
+        "architecture",
+        "protocol",
+        "authoring"
+      ],
+      "summary": "CosmicMind's two operating modes — an embeddable headless docs layer and the optional Astro website — selected by cosmicmind.config.json.",
+      "covers": [
+        "cosmicmind-config",
+        "add-site",
+        "mode-switch",
+        "embeddable-docs"
+      ],
+      "aliases": [
+        "Headless CosmicMind",
+        "Docs-only mode"
+      ],
+      "created": "2026-05-31",
+      "updated": "2026-05-31",
+      "word_count": 234,
+      "heading_count": 3,
+      "backlink_count": 1,
+      "has_sources": true,
+      "publish": false
+    },
     {
       "id": "concepts/llm-maintained-wiki",
       "title": "The LLM-Maintained Wiki Pattern",
@@ -82,7 +110,7 @@
       "updated": "2026-04-08",
       "word_count": 915,
       "heading_count": 10,
-      "backlink_count": 6,
+      "backlink_count": 7,
       "has_sources": true,
       "publish": true
     },
@@ -114,7 +142,7 @@
       "updated": "2026-04-08",
       "word_count": 852,
       "heading_count": 6,
-      "backlink_count": 2,
+      "backlink_count": 3,
       "has_sources": true,
       "publish": true
     },
@@ -147,7 +175,7 @@
       "updated": "2026-04-08",
       "word_count": 959,
       "heading_count": 10,
-      "backlink_count": 11,
+      "backlink_count": 12,
       "has_sources": true,
       "publish": true
     },
@@ -245,7 +273,7 @@
       "updated": "2026-04-08",
       "word_count": 506,
       "heading_count": 4,
-      "backlink_count": 2,
+      "backlink_count": 3,
       "has_sources": true,
       "publish": true
     },
@@ -333,9 +361,9 @@
         "Quickstart"
       ],
       "created": "2026-04-08",
-      "updated": "2026-04-08",
-      "word_count": 906,
-      "heading_count": 15,
+      "updated": "2026-05-31",
+      "word_count": 974,
+      "heading_count": 16,
       "backlink_count": 2,
       "has_sources": false,
       "publish": true
@@ -465,6 +493,33 @@
     }
   ],
   "tags": {
+    "architecture": {
+      "count": 8,
+      "related": [
+        "concept",
+        "protocol",
+        "manifest",
+        "reference",
+        "authoring"
+      ]
+    },
+    "protocol": {
+      "count": 3,
+      "related": [
+        "architecture",
+        "concept",
+        "authoring",
+        "manifest",
+        "progressive-disclosure"
+      ]
+    },
+    "authoring": {
+      "count": 1,
+      "related": [
+        "architecture",
+        "protocol"
+      ]
+    },
     "concept": {
       "count": 4,
       "related": [
@@ -473,16 +528,6 @@
         "pattern",
         "llm-agent",
         "manifest"
-      ]
-    },
-    "architecture": {
-      "count": 7,
-      "related": [
-        "concept",
-        "manifest",
-        "protocol",
-        "reference",
-        "pattern"
       ]
     },
     "pattern": {
@@ -511,15 +556,6 @@
         "concept",
         "protocol",
         "toc"
-      ]
-    },
-    "protocol": {
-      "count": 2,
-      "related": [
-        "concept",
-        "architecture",
-        "manifest",
-        "progressive-disclosure"
       ]
     },
     "progressive-disclosure": {

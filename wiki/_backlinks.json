@@ -1,4 +1,137 @@
 {
+  "entities/astro": [
+    {
+      "id": "concepts/headless-mode",
+      "title": "Headless Mode",
+      "publish": false
+    },
+    {
+      "id": "concepts/llm-maintained-wiki",
+      "title": "The LLM-Maintained Wiki Pattern",
+      "publish": true
+    },
+    {
+      "id": "topics/cosmicmind",
+      "title": "CosmicMind",
+      "publish": true
+    }
+  ],
+  "concepts/manifest-driven-retrieval": [
+    {
+      "id": "concepts/headless-mode",
+      "title": "Headless Mode",
+      "publish": false
+    },
+    {
+      "id": "notes/manifest-schema",
+      "title": "Manifest Schema Reference",
+      "publish": true
+    },
+    {
+      "id": "topics/cosmicmind",
+      "title": "CosmicMind",
+      "publish": true
+    }
+  ],
+  "concepts/progressive-disclosure-for-machines": [
+    {
+      "id": "concepts/headless-mode",
+      "title": "Headless Mode",
+      "publish": false
+    },
+    {
+      "id": "concepts/llm-maintained-wiki",
+      "title": "The LLM-Maintained Wiki Pattern",
+      "publish": true
+    },
+    {
+      "id": "concepts/manifest-driven-retrieval",
+      "title": "Manifest-Driven Retrieval",
+      "publish": true
+    },
+    {
+      "id": "concepts/scope-file-pattern",
+      "title": "The Scope-File Pattern",
+      "publish": true
+    },
+    {
+      "id": "entities/andrej-karpathy",
+      "title": "Andrej Karpathy",
+      "publish": true
+    },
+    {
+      "id": "entities/claude-code",
+      "title": "Claude Code",
+      "publish": true
+    },
+    {
+      "id": "notes/claude-md-anatomy",
+      "title": "Anatomy of CLAUDE.md",
+      "publish": true
+    },
+    {
+      "id": "notes/getting-started",
+      "title": "Getting Started with CosmicMind",
+      "publish": true
+    },
+    {
+      "id": "notes/ingest-workflow",
+      "title": "The Ingest Workflow",
+      "publish": true
+    },
+    {
+      "id": "notes/manifest-schema",
+      "title": "Manifest Schema Reference",
+      "publish": true
+    },
+    {
+      "id": "notes/toc-sidecar",
+      "title": "TOC Sidecar Reference",
+      "publish": true
+    },
+    {
+      "id": "topics/cosmicmind",
+      "title": "CosmicMind",
+      "publish": true
+    }
+  ],
+  "concepts/llm-maintained-wiki": [
+    {
+      "id": "concepts/headless-mode",
+      "title": "Headless Mode",
+      "publish": false
+    },
+    {
+      "id": "concepts/progressive-disclosure-for-machines",
+      "title": "Progressive Disclosure for Machines",
+      "publish": true
+    },
+    {
+      "id": "concepts/scope-file-pattern",
+      "title": "The Scope-File Pattern",
+      "publish": true
+    },
+    {
+      "id": "entities/andrej-karpathy",
+      "title": "Andrej Karpathy",
+      "publish": true
+    },
+    {
+      "id": "entities/claude-code",
+      "title": "Claude Code",
+      "publish": true
+    },
+    {
+      "id": "notes/ingest-workflow",
+      "title": "The Ingest Workflow",
+      "publish": true
+    },
+    {
+      "id": "topics/cosmicmind",
+      "title": "CosmicMind",
+      "publish": true
+    }
+  ],
   "entities/andrej-karpathy": [
     {
       "id": "concepts/llm-maintained-wiki",
@@ -70,63 +203,6 @@
     {
       "id": "notes/getting-started",
       "title": "Getting Started with CosmicMind",
-      "publish": true
-    }
-  ],
-  "concepts/progressive-disclosure-for-machines": [
-    {
-      "id": "concepts/llm-maintained-wiki",
-      "title": "The LLM-Maintained Wiki Pattern",
-      "publish": true
-    },
-    {
-      "id": "concepts/manifest-driven-retrieval",
-      "title": "Manifest-Driven Retrieval",
-      "publish": true
-    },
-    {
-      "id": "concepts/scope-file-pattern",
-      "title": "The Scope-File Pattern",
-      "publish": true
-    },
-    {
-      "id": "entities/andrej-karpathy",
-      "title": "Andrej Karpathy",
-      "publish": true
-    },
-    {
-      "id": "entities/claude-code",
-      "title": "Claude Code",
-      "publish": true
-    },
-    {
-      "id": "notes/claude-md-anatomy",
-      "title": "Anatomy of CLAUDE.md",
-      "publish": true
-    },
-    {
-      "id": "notes/getting-started",
-      "title": "Getting Started with CosmicMind",
-      "publish": true
-    },
-    {
-      "id": "notes/ingest-workflow",
-      "title": "The Ingest Workflow",
-      "publish": true
-    },
-    {
-      "id": "notes/manifest-schema",
-      "title": "Manifest Schema Reference",
-      "publish": true
-    },
-    {
-      "id": "notes/toc-sidecar",
-      "title": "TOC Sidecar Reference",
-      "publish": true
-    },
-    {
-      "id": "topics/cosmicmind",
-      "title": "CosmicMind",
       "publish": true
     }
   ],
@@ -233,18 +309,6 @@
       "publish": true
     }
   ],
-  "entities/astro": [
-    {
-      "id": "concepts/llm-maintained-wiki",
-      "title": "The LLM-Maintained Wiki Pattern",
-      "publish": true
-    },
-    {
-      "id": "topics/cosmicmind",
-      "title": "CosmicMind",
-      "publish": true
-    }
-  ],
   "entities/claude-code": [
     {
       "id": "concepts/llm-maintained-wiki",
@@ -259,38 +323,6 @@
     {
       "id": "notes/getting-started",
       "title": "Getting Started with CosmicMind",
-      "publish": true
-    },
-    {
-      "id": "topics/cosmicmind",
-      "title": "CosmicMind",
-      "publish": true
-    }
-  ],
-  "concepts/llm-maintained-wiki": [
-    {
-      "id": "concepts/progressive-disclosure-for-machines",
-      "title": "Progressive Disclosure for Machines",
-      "publish": true
-    },
-    {
-      "id": "concepts/scope-file-pattern",
-      "title": "The Scope-File Pattern",
-      "publish": true
-    },
-    {
-      "id": "entities/andrej-karpathy",
-      "title": "Andrej Karpathy",
-      "publish": true
-    },
-    {
-      "id": "entities/claude-code",
-      "title": "Claude Code",
-      "publish": true
-    },
-    {
-      "id": "notes/ingest-workflow",
-      "title": "The Ingest Workflow",
       "publish": true
     },
     {
@@ -328,15 +360,10 @@
       "publish": true
     }
   ],
-  "concepts/manifest-driven-retrieval": [
+  "concepts/headless-mode": [
     {
-      "id": "notes/manifest-schema",
-      "title": "Manifest Schema Reference",
-      "publish": true
-    },
-    {
-      "id": "topics/cosmicmind",
-      "title": "CosmicMind",
+      "id": "notes/getting-started",
+      "title": "Getting Started with CosmicMind",
       "publish": true
     }
   ]

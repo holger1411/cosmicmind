@@ -16,7 +16,7 @@ aliases:
   - "Installation"
   - "Quickstart"
 created: 2026-04-08
-updated: 2026-04-08
+updated: 2026-05-31
 ---
 
 Start here if you have just cloned CosmicMind and want to go from
@@ -129,6 +129,15 @@ The agent will:
    set up for auto-publish) or `false` (if not).
 6. Run `npm run manifest`.
 7. Append a log entry to `wiki/log.md`.
+
+## Headless vs. site mode
+
+CosmicMind ships in **headless** mode by default: the inbox, Markdown,
+and JSON sidecars all work without installing or running a website.
+You can embed the wiki as a subfolder inside any project and use it
+purely as an AI-navigable documentation layer. When you are ready to
+publish, run `npm run add-site` to activate the Astro renderer.
+See [Headless mode](../concepts/headless-mode.md) for the full picture.
 
 ## Setting up the agent
 
