@@ -31,10 +31,6 @@ export type CaptureResult = {
   guard?: 'containment' | 'sentinel' | 'secret' | 'provenance';
 };
 
-// Generated sidecars and binary assets are not part of the agent's domain.
-const SIDECARS = new Set(['_manifest.json', '_backlinks.json', '_toc.json']);
-const wikiIgnore: IgnoreFn = (rel) =>
-  rel.split('/')[0] === 'assets' || SIDECARS.has(rel.split('/').pop()!);
 // Containment: prune the unit's big/irrelevant trees; everything else
 // outside wiki/ (e.g. raw/, root files) must stay untouched by the agent.
 const OUTSIDE_PRUNE = new Set(['wiki', 'site', 'node_modules', '.git']);
@@ -88,7 +84,8 @@ async function appendLog(config: CosmicConfig, entry: string): Promise<void> {
 
 export async function capture(config: CosmicConfig, opts: CaptureOptions): Promise<CaptureResult> {
   const now = opts.now ?? (() => new Date().toISOString());
-  const sessionId = sessionIdFromPath(opts.transcriptPath);
+  let sessionId = sessionIdFromPath(opts.transcriptPath);
+  if (scan(sessionId).length > 0) sessionId = 'redacted-session';
   const empty = { created: [] as string[], appended: [] as string[] };
 
   let raw: string;
@@ -103,14 +100,14 @@ export async function capture(config: CosmicConfig, opts: CaptureOptions): Promi
   const { text: redacted } = redact(renderTranscript(turns));
   if (opts.dryRun) return { status: 'nothing', reason: 'dry-run', ...empty };
 
-  const before = await snapshot(config.wikiDir, wikiIgnore);
+  const before = await snapshot(config.wikiDir);
   const outsideBefore = await snapshot(config.configDir, outsideIgnore);
 
   const runAgent = opts.runAgent ?? defaultRunAgent;
   try {
     await runAgent({ contract: await loadContract(config), transcript: redacted, wikiDir: config.wikiDir, env: { COSMICMIND_CAPTURE: '1' } });
   } catch (err) {
-    await restore(before, config.wikiDir, wikiIgnore);
+    await restore(before, config.wikiDir);
     return { status: 'skipped', reason: `agent failed: ${err instanceof Error ? err.message : String(err)}`, ...empty };
   }
 
@@ -118,18 +115,18 @@ export async function capture(config: CosmicConfig, opts: CaptureOptions): Promi
   const outsideDiff = diffSnapshots(outsideBefore, await snapshot(config.configDir, outsideIgnore));
   if (outsideDiff.created.length || outsideDiff.modified.length) {
     await restore(outsideBefore, config.configDir, outsideIgnore);
-    await restore(before, config.wikiDir, wikiIgnore);
+    await restore(before, config.wikiDir);
     return abort('containment', `wrote outside wiki/: ${[...outsideDiff.created, ...outsideDiff.modified].join(', ')}`);
   }
 
-  const d = diffSnapshots(before, await snapshot(config.wikiDir, wikiIgnore));
+  const d = diffSnapshots(before, await snapshot(config.wikiDir));
   if (d.created.length === 0 && d.modified.length === 0) return { status: 'nothing', ...empty };
 
   // Guard 1: human-content protection on modified pages.
   for (const rel of d.modified) {
     const after = await readFile(join(config.wikiDir, rel), 'utf-8');
     if (!aboveSentinelUnchanged(before.get(rel)!, after)) {
-      await restore(before, config.wikiDir, wikiIgnore);
+      await restore(before, config.wikiDir);
       return abort('sentinel', `human content modified in ${rel}`);
     }
   }
@@ -138,7 +135,7 @@ export async function capture(config: CosmicConfig, opts: CaptureOptions): Promi
   for (const rel of [...d.created, ...d.modified]) {
     const content = await readFile(join(config.wikiDir, rel), 'utf-8');
     if (scan(content).length > 0) {
-      await restore(before, config.wikiDir, wikiIgnore);
+      await restore(before, config.wikiDir);
       return abort('secret', `secret detected in ${rel}`);
     }
   }
@@ -149,7 +146,7 @@ export async function capture(config: CosmicConfig, opts: CaptureOptions): Promi
     const file = join(config.wikiDir, rel);
     const stamped = stampProvenance(await readFile(file, 'utf-8'), capturedAt, sessionId);
     if (stamped === null) {
-      await restore(before, config.wikiDir, wikiIgnore);
+      await restore(before, config.wikiDir);
       return abort('provenance', `new page ${rel} lacks required frontmatter`);
     }
     await writeFile(file, stamped);

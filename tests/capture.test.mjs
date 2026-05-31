@@ -136,3 +136,31 @@ test('dry-run does not invoke the agent and writes nothing', async () => {
   assert.equal(result.status, 'nothing');
   assert.ok(!existsSync(join(root, 'wiki', '_manifest.json')));
 });
+
+test('Guard 2 catches a secret written into wiki/assets/ and rolls back', async () => {
+  const root = makeUnit();
+  const cfg = loadConfig(root);
+  const runAgent = async ({ wikiDir }) => {
+    mkdirSync(join(wikiDir, 'assets'), { recursive: true });
+    writeFileSync(join(wikiDir, 'assets', 'leak.txt'), 'AKIAIOSFODNN7EXAMPLE');
+  };
+  const result = await capture(cfg, opts(root, runAgent));
+  assert.equal(result.status, 'aborted');
+  assert.equal(result.guard, 'secret');
+  assert.ok(!existsSync(join(root, 'wiki', 'assets', 'leak.txt')));
+});
+
+test('a secret-shaped transcript filename is not leaked into captured_from', async () => {
+  const root = makeUnit();
+  const tname = 'ghp_1234567890abcdefghijklmnopqrstuvwx.jsonl';
+  writeFileSync(join(root, tname), JSON.stringify({ message: { role: 'user', content: 'We decided Y.' } }));
+  const cfg = loadConfig(root);
+  const runAgent = async ({ wikiDir }) => {
+    writeFileSync(join(wikiDir, 'concepts', 'y.md'), '---\ntitle: "Y"\ntype: concept\n---\nbody');
+  };
+  const result = await capture(cfg, { transcriptPath: join(root, tname), runAgent, now: () => '2026-05-31T00:00:00Z' });
+  assert.equal(result.status, 'captured');
+  const created = readFileSync(join(root, 'wiki', 'concepts', 'y.md'), 'utf-8');
+  assert.doesNotMatch(created, /ghp_1234567890abcdefghijklmnopqrstuvwx/);
+  assert.match(created, /captured_from: redacted-session/);
+});
