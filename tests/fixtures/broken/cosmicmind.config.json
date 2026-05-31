@@ -1,0 +1,1 @@
+{ "mode": "site", "paths": { "wiki": "wiki", "raw": "raw" }, "site": { "enabled": true } }
