@@ -282,6 +282,24 @@ documented, not unit-tested (injected in tests).
 - Intelligent merging of captured facts into existing human prose (beyond
   append-below-sentinel).
 
+## Residual risks (documented, accepted for this subsystem)
+
+- **No sandbox around the agent.** Containment (Guard 0) detects writes
+  under the unit (configDir) and below; an agent writing to an absolute
+  path *outside* the repo (e.g. `/tmp`, `~/.ssh`) is not caught by the
+  snapshot approach. The contract forbids it ("write ONLY inside `wiki/`"),
+  but it is not deterministically enforced. A real OS sandbox is a
+  subsystem-2 concern.
+- **Tool-only knowledge is dropped.** The transcript parser keeps only
+  user/assistant text turns; a fact that appeared solely inside a tool
+  result is not seen by the capture agent. This is safe (dropped ≠ leaked)
+  and usually desirable (tool output is noisy), but it means some signal is
+  invisible to capture by design.
+- **The real `claude -p` spawn is not unit-tested** (the `runAgent` seam is
+  injected with fakes in tests). It is de-risked by a 5-minute timeout,
+  non-zero-exit/spawn-error rejection → rollback, and a documented manual
+  integration check. Tuning its CLI flags is expected on first real use.
+
 ## Open questions
 
 None — all resolved during brainstorming.
