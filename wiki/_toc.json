@@ -2,6 +2,11 @@
   "concepts/headless-mode": [
     {
       "level": 2,
+      "slug": "quick-reference",
+      "text": "Quick Reference"
+    },
+    {
+      "level": 2,
       "slug": "the-mode-switch",
       "text": "The mode switch"
     },
@@ -17,6 +22,11 @@
     }
   ],
   "concepts/llm-maintained-wiki": [
+    {
+      "level": 2,
+      "slug": "quick-reference",
+      "text": "Quick Reference"
+    },
     {
       "level": 2,
       "slug": "compilation-vs-retrieval",
@@ -71,6 +81,11 @@
   "concepts/manifest-driven-retrieval": [
     {
       "level": 2,
+      "slug": "quick-reference",
+      "text": "Quick Reference"
+    },
+    {
+      "level": 2,
       "slug": "what-signals-go-in-the-manifest",
       "text": "What signals go in the manifest"
     },
@@ -103,6 +118,11 @@
   "concepts/progressive-disclosure-for-machines": [
     {
       "level": 2,
+      "slug": "quick-reference",
+      "text": "Quick Reference"
+    },
+    {
+      "level": 2,
       "slug": "the-three-stages",
       "text": "The three stages"
     },
@@ -133,6 +153,11 @@
     },
     {
       "level": 2,
+      "slug": "the-content-bearing-middle-tier-quick-reference",
+      "text": "The content-bearing middle tier: Quick Reference"
+    },
+    {
+      "level": 2,
       "slug": "when-to-skip-stages",
       "text": "When to skip stages"
     },
@@ -153,6 +178,11 @@
     }
   ],
   "concepts/scope-file-pattern": [
+    {
+      "level": 2,
+      "slug": "quick-reference",
+      "text": "Quick Reference"
+    },
     {
       "level": 2,
       "slug": "why-scope-files-exist",
@@ -207,6 +237,11 @@
   "entities/andrej-karpathy": [
     {
       "level": 2,
+      "slug": "quick-reference",
+      "text": "Quick Reference"
+    },
+    {
+      "level": 2,
       "slug": "the-llm-wiki-gist",
       "text": "The LLM Wiki gist"
     },
@@ -234,6 +269,11 @@
   "entities/astro": [
     {
       "level": 2,
+      "slug": "quick-reference",
+      "text": "Quick Reference"
+    },
+    {
+      "level": 2,
       "slug": "why-astro-and-not-nextjs-jekyll-hugo-mkdocs-or-docusaurus",
       "text": "Why Astro (and not Next.js, Jekyll, Hugo, MkDocs, or Docusaurus)"
     },
@@ -254,6 +294,11 @@
     }
   ],
   "entities/claude-code": [
+    {
+      "level": 2,
+      "slug": "quick-reference",
+      "text": "Quick Reference"
+    },
     {
       "level": 2,
       "slug": "what-claude-code-brings-to-the-contract",
@@ -278,6 +323,23 @@
       "level": 2,
       "slug": "connections",
       "text": "Connections"
+    }
+  ],
+  "notes/canonization-protocol": [
+    {
+      "level": 2,
+      "slug": "the-pattern",
+      "text": "The pattern"
+    },
+    {
+      "level": 2,
+      "slug": "why-this-fits-the-capture-hook",
+      "text": "Why this fits the capture hook"
+    },
+    {
+      "level": 2,
+      "slug": "open-questions-for-subsystem-2",
+      "text": "Open questions for subsystem 2"
     }
   ],
   "notes/claude-md-anatomy": [
@@ -556,6 +618,11 @@
     }
   ],
   "topics/cosmicmind": [
+    {
+      "level": 2,
+      "slug": "quick-reference",
+      "text": "Quick Reference"
+    },
     {
       "level": 2,
       "slug": "what-cosmicmind-is",

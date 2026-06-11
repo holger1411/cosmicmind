@@ -4,6 +4,30 @@ Append-only chronological log of significant wiki operations.
 The agent adds entries here after ingest operations; humans may
 add entries for manual changes.
 
+## [2026-06-11] conventions | adopt ClaudeRPG patterns (Quick Reference, contradictions ledger, hardened lint)
+
+Comparative analysis of the sibling ClaudeRPG project (a markdown-only
+LLM gamemaster wiki) surfaced four patterns worth adopting. Spec:
+`docs/superpowers/specs/2026-06-11-clauderpg-adoptions-design.md`.
+
+- `CLAUDE.md` updated: new "Page structure" convention (lead paragraph
+  + mandatory `## Quick Reference`, 5–10 lines, on entity/concept/topic
+  pages), Quick Reference grep-read added as the cheapest Stage 3
+  pattern, new Contradictions Ledger section, hardened Lint operation
+  (named checks with thresholds, log-based reports, never-auto-change
+  list), three new NEVER rules.
+- New: `wiki/_contradictions.md` (authored conflict ledger, empty).
+- New pages: `notes/canonization-protocol.md` (write-as-you-go design
+  note for self-capture subsystem 2).
+- Updated (Quick Reference retrofit): `entities/andrej-karpathy.md`,
+  `entities/astro.md`, `entities/claude-code.md`,
+  `concepts/headless-mode.md`, `concepts/llm-maintained-wiki.md`,
+  `concepts/manifest-driven-retrieval.md`,
+  `concepts/scope-file-pattern.md` (and
+  `concepts/progressive-disclosure-for-machines.md`, which also gained
+  a prose section on the new content-bearing middle tier),
+  `topics/cosmicmind.md`.
+
 ## [2026-04-08] scope-reset | pivot to self-documenting CosmicMind demo wiki
 
 The project owner decided to split CosmicMind into two deployments:

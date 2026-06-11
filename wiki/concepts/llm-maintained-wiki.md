@@ -17,7 +17,7 @@ aliases:
   - "LLM wiki"
   - "LLM-managed knowledge base"
 created: 2026-04-08
-updated: 2026-04-08
+updated: 2026-06-11
 sources:
   - type: url
     title: "LLM Wiki (Andrej Karpathy, Gist)"
@@ -42,6 +42,16 @@ current, folding each new source into the existing structure.
 pattern; [Progressive Disclosure](./progressive-disclosure-for-machines.md)
 is CosmicMind's specific extension that makes the pattern scalable
 past a few hundred pages.
+
+## Quick Reference
+
+- Pattern: a knowledge base as a **persistent, compounding artefact** an LLM reads *and writes* — compile once instead of re-retrieving per query (vs. RAG).
+- Three layers (Karpathy): raw sources (immutable) → wiki (LLM-maintained Markdown) → schema/config.
+- Three canonical operations: **ingest** (fold sources in), **query** (answer from the wiki), **lint** (find contradictions, gaps, drift).
+- Key move: durable query answers are **written back** as new pages — the wiki grows through use, not just ingestion.
+- Division of labour: humans curate and ask; LLMs summarise, cross-reference, file.
+- Trade-off: higher write/maintenance cost, much cheaper reads — and the setup compounds.
+- CosmicMind adds: scope file, rich manifest, backlinks, TOC sidecar, Progressive Disclosure.
 
 ## Compilation vs retrieval
 

@@ -1,6 +1,6 @@
 {
   "$schema": "https://cosmicmind.dev/manifest-schema.json",
-  "generated": "2026-05-31T15:47:21.053Z",
+  "generated": "2026-06-11T08:35:46.915Z",
   "site": {
     "title": "CosmicMind — Documentation & Demo Wiki",
     "description": "This wiki is a self-referential instance of CosmicMind itself. It documents the project's architecture, influences, dependencies, workflows, and usage — and it ships as the demo content that a freshly cloned repo renders out of the box. A reader who walks through the pages learns how CosmicMind works by watching CosmicMind work.",
@@ -46,10 +46,10 @@
     "lead_paragraph_principle": "Every page's first paragraph must be a self-contained \"scan\" that\nsurfaces what the page is about and names its primary cross-\nreferences via inline links. A reader should recognise the role of\nthe page in one paragraph without scrolling. For a docs wiki this\nmatters double: most visitors will scan rather than read.\n"
   },
   "stats": {
-    "total_pages": 14,
+    "total_pages": 15,
     "published": 13,
-    "drafts": 1,
-    "total_words": 10211,
+    "drafts": 2,
+    "total_words": 11641,
     "tag_count": 27
   },
   "pages": [
@@ -74,9 +74,9 @@
         "Docs-only mode"
       ],
       "created": "2026-05-31",
-      "updated": "2026-05-31",
-      "word_count": 234,
-      "heading_count": 3,
+      "updated": "2026-06-11",
+      "word_count": 332,
+      "heading_count": 4,
       "backlink_count": 1,
       "has_sources": true,
       "publish": false
@@ -107,9 +107,9 @@
         "LLM-managed knowledge base"
       ],
       "created": "2026-04-08",
-      "updated": "2026-04-08",
-      "word_count": 915,
-      "heading_count": 10,
+      "updated": "2026-06-11",
+      "word_count": 1032,
+      "heading_count": 11,
       "backlink_count": 7,
       "has_sources": true,
       "publish": true
@@ -139,9 +139,9 @@
         "Index-first retrieval"
       ],
       "created": "2026-04-08",
-      "updated": "2026-04-08",
-      "word_count": 852,
-      "heading_count": 6,
+      "updated": "2026-06-11",
+      "word_count": 956,
+      "heading_count": 7,
       "backlink_count": 3,
       "has_sources": true,
       "publish": true
@@ -165,16 +165,17 @@
         "context-window-discipline",
         "heading-count-signal",
         "catalog-granularity-interaction",
-        "stage-0-scope-read"
+        "stage-0-scope-read",
+        "quick-reference-tier"
       ],
       "aliases": [
         "Progressive Disclosure",
         "3-stage loading"
       ],
       "created": "2026-04-08",
-      "updated": "2026-04-08",
-      "word_count": 959,
-      "heading_count": 10,
+      "updated": "2026-06-11",
+      "word_count": 1254,
+      "heading_count": 12,
       "backlink_count": 12,
       "has_sources": true,
       "publish": true
@@ -207,9 +208,9 @@
         "Scope declaration"
       ],
       "created": "2026-04-08",
-      "updated": "2026-04-08",
-      "word_count": 962,
-      "heading_count": 10,
+      "updated": "2026-06-11",
+      "word_count": 1063,
+      "heading_count": 11,
       "backlink_count": 6,
       "has_sources": true,
       "publish": true
@@ -238,9 +239,9 @@
         "Karpathy"
       ],
       "created": "2026-04-08",
-      "updated": "2026-04-08",
-      "word_count": 501,
-      "heading_count": 5,
+      "updated": "2026-06-11",
+      "word_count": 593,
+      "heading_count": 6,
       "backlink_count": 7,
       "has_sources": true,
       "publish": true
@@ -270,9 +271,9 @@
         "AstroJS"
       ],
       "created": "2026-04-08",
-      "updated": "2026-04-08",
-      "word_count": 506,
-      "heading_count": 4,
+      "updated": "2026-06-11",
+      "word_count": 596,
+      "heading_count": 5,
       "backlink_count": 3,
       "has_sources": true,
       "publish": true
@@ -299,12 +300,37 @@
         "Claude Code CLI"
       ],
       "created": "2026-04-08",
-      "updated": "2026-04-08",
-      "word_count": 602,
-      "heading_count": 5,
+      "updated": "2026-06-11",
+      "word_count": 681,
+      "heading_count": 6,
       "backlink_count": 4,
       "has_sources": true,
       "publish": true
+    },
+    {
+      "id": "notes/canonization-protocol",
+      "title": "Canonization Protocol (design note for self-capture)",
+      "type": "note",
+      "tags": [
+        "workflow",
+        "llm-agent",
+        "authoring"
+      ],
+      "summary": "Write-as-you-go pattern for the self-capture subsystem: canonize new knowledge immediately, log append-only, let lint clean up, park conflicts in the ledger.",
+      "covers": [
+        "immediate-canonization",
+        "write-as-you-go",
+        "capture-hook",
+        "session-log",
+        "lint-cleanup"
+      ],
+      "created": "2026-06-11",
+      "updated": "2026-06-11",
+      "word_count": 348,
+      "heading_count": 3,
+      "backlink_count": 0,
+      "has_sources": true,
+      "publish": false
     },
     {
       "id": "notes/claude-md-anatomy",
@@ -484,9 +510,9 @@
         "cosmicmind"
       ],
       "created": "2026-04-08",
-      "updated": "2026-04-08",
-      "word_count": 846,
-      "heading_count": 8,
+      "updated": "2026-06-11",
+      "word_count": 952,
+      "heading_count": 9,
       "backlink_count": 7,
       "has_sources": true,
       "publish": true
@@ -514,10 +540,12 @@
       ]
     },
     "authoring": {
-      "count": 1,
+      "count": 2,
       "related": [
         "architecture",
-        "protocol"
+        "protocol",
+        "workflow",
+        "llm-agent"
       ]
     },
     "concept": {
@@ -539,13 +567,13 @@
       ]
     },
     "llm-agent": {
-      "count": 3,
+      "count": 4,
       "related": [
+        "workflow",
         "concept",
         "architecture",
         "pattern",
-        "influence",
-        "prior-art"
+        "influence"
       ]
     },
     "manifest": {
@@ -633,12 +661,12 @@
       ]
     },
     "workflow": {
-      "count": 4,
+      "count": 5,
       "related": [
+        "llm-agent",
         "reference",
         "howto",
         "tool",
-        "llm-agent",
         "stack"
       ]
     },

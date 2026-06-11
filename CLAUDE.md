@@ -35,6 +35,10 @@ exact workflows to follow. Treat it as normative.
 - `wiki/_scope.md` — **Wiki scope file.** Authored by the human, declares
   what this wiki is for, granularity rules, in-scope/out-of-scope, default
   page types. The agent MUST read this before any ingest decision.
+- `wiki/_contradictions.md` — **Contradictions ledger.** Authored (not
+  generated): conflicts between sources and pages, or between pages,
+  are parked here instead of being silently overwritten. See the
+  Contradictions Ledger section.
 - `wiki/log.md` — Append-only chronological log of operations.
 
 ## Stage 0: Read the scope (always first)
@@ -137,9 +141,22 @@ dive in.
 ### Stage 3 — Body Loading (only for confirmed matches)
 
 For the 2–5 pages where Stage 2 confirmed relevance, read the body
-with `Read`. Two patterns:
+with `Read`. Three patterns, cheapest first:
 
-**Full body read** (default):
+**Quick Reference read** (try this first for routine queries):
+Every `entity`/`concept`/`topic` page carries a `## Quick Reference`
+section — 5–10 bullet lines directly after the lead paragraph,
+written to be sufficient for routine interactions. Extract it
+without loading the body:
+```
+Grep "^## Quick Reference" wiki/entities/die-hard.md -A 12
+```
+If the Quick Reference answers the question, **stop here**. This is
+the content-bearing middle tier: unlike the TOC (which only tells
+you what sections exist), the Quick Reference often replaces the
+full read entirely.
+
+**Full body read** (default for deep work):
 ```
 Read("wiki/entities/die-hard.md")
 ```
@@ -218,6 +235,25 @@ sources:                    # Required before publish: true
 - **`tags`**: 2–4 per page. See tag conventions below.
 - **`sources`**: required for any published page. See citation format.
 
+## Page structure: lead paragraph + Quick Reference
+
+Every `entity`, `concept`, and `topic` page follows this body layout
+(`notes/` pages are exempt — they stay ceremony-free by design):
+
+1. **Lead paragraph** — a self-contained scan of what the page is
+   about, naming its primary cross-references via inline links
+   (see `lead_paragraph_principle` in `_scope.md`).
+2. **`## Quick Reference`** — 5–10 bullet lines that suffice for
+   routine queries without reading the rest of the page: the key
+   facts, numbers, relationships, and one-line definitions. Hard
+   cap: 10 lines. If it grows past that, move detail into the body
+   sections and condense. Write it for a reader (or agent) who will
+   read *nothing else* on the page.
+3. Further `##` sections as the content requires.
+
+The Quick Reference is what makes the cheap `Grep`-based read in
+Stage 3 possible — treat it as a contract, not decoration.
+
 ## Tag conventions
 
 - **Lowercase only**: `machine-learning`, not `Machine Learning`.
@@ -280,7 +316,10 @@ Present to the user:
    - NEW PAGES to create
    - UPDATES to existing pages (what + why)
    - NEW LINKS between existing pages
-3. Conflicts or outdated info you've spotted.
+3. Conflicts or outdated info you've spotted. If the new source
+   contradicts existing wiki content, record the conflict in
+   `wiki/_contradictions.md` (see Contradictions Ledger) and
+   surface it here — never resolve it by silently overwriting.
 
 Wait for confirmation. Do not proceed automatically.
 
@@ -350,6 +389,32 @@ blocks), regenerates the sidecars, and prints the two commands that
 install and start Astro. After that point, `site`-mode rules apply to all
 future work.
 
+## Contradictions Ledger
+
+`wiki/_contradictions.md` is an authored (never generated) ledger of
+factual conflicts. The rule: **never silently overwrite a claim that
+contradicts existing wiki content** — neither during ingest (source
+vs. page) nor during maintenance (page vs. page). Instead:
+
+1. Append an entry to the ledger:
+
+   ```
+   ### <short title>
+   - **Pages involved:** [Page A](entities/a.md), [Page B](concepts/b.md)
+   - **Conflict:** <what each side claims, one line per side>
+   - **Status:** open
+   - **Resolution:** —
+   ```
+
+2. Surface the conflict to the user (ingest Stage 3, or immediately
+   when found during other work).
+3. Only after the user decides: apply the fix to the affected pages,
+   set the entry's status to `resolved`, and record the decision in
+   the `Resolution:` line. Resolved entries stay in the ledger as a
+   record — do not delete them.
+
+Resolving an entry is always a user decision, never an autonomous one.
+
 ## Operations reference
 
 ### Query
@@ -365,14 +430,36 @@ future work.
 Run a health check:
 
 1. Read the full `wiki/_manifest.json` (this is the one case where you
-   legitimately need the whole thing).
-2. Find:
-   - Published pages with outgoing links to draft pages (broken on site).
-   - Orphan published pages (`backlink_count: 0`).
-   - Pages with stale `updated` dates.
-   - Tag duplicates / near-duplicates.
-   - Published pages without sources.
+   legitimately need the whole thing) and `wiki/_contradictions.md`.
+2. Run these named checks (concrete thresholds, not vibes):
+   - **broken-links** — outgoing markdown links to pages that don't
+     exist. Always critical.
+   - **missing-quick-ref** — `entity`/`concept`/`topic` pages without
+     a `## Quick Reference` section (`notes/` exempt).
+   - **quick-ref-bloat** — Quick Reference longer than 10 lines →
+     condense, push detail into body sections.
+   - **orphans** — pages with `backlink_count: 0` that are not
+     top-level topic pages. Integrate or flag.
+   - **stale** — `updated` more than 90 days old on a page with
+     incoming links (someone depends on it; is it still right?).
+   - **tag-chaos** — near-synonym tags, plural/singular duplicates,
+     casing violations.
+   - **open-contradictions** — ledger entries with `Status: open`
+     older than 30 days. Re-surface them to the user.
+   - **(site mode only)** published pages linking to drafts;
+     published pages without sources.
 3. Group findings by severity (critical / important / nice-to-have).
+4. Report: append a `## [YYYY-MM-DD] lint` entry to `wiki/log.md`
+   listing the findings (no separate report files). Propose fixes to
+   the user before applying them.
+
+**Never changed automatically by a lint pass:**
+
+- Resolutions in `wiki/_contradictions.md` (user decision only).
+- `wiki/log.md` entries (append-only).
+- Anything in `raw/processed/`.
+- `wiki/_scope.md`.
+- `sources:` arrays (a lint may flag a missing source, never invent one).
 
 ## Things you should NEVER do
 
@@ -387,3 +474,8 @@ Run a health check:
   `npm run build:cli`).
 - Add tags that violate the normalisation rules.
 - Load full wiki page bodies before reading the manifest.
+- Silently overwrite a claim that contradicts existing wiki content —
+  park the conflict in `wiki/_contradictions.md` and ask.
+- Resolve a contradictions-ledger entry without an explicit user decision.
+- Create an `entity`/`concept`/`topic` page without a `## Quick Reference`
+  section.

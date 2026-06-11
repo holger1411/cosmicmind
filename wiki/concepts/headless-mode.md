@@ -7,7 +7,7 @@ summary: "CosmicMind's two operating modes — an embeddable headless docs layer
 covers: [cosmicmind-config, add-site, mode-switch, embeddable-docs]
 aliases: ["Headless CosmicMind", "Docs-only mode"]
 created: 2026-05-31
-updated: 2026-05-31
+updated: 2026-06-11
 sources:
   - type: local
     title: "Headless Mode design spec"
@@ -23,6 +23,14 @@ sidecars, but no website. It exists so the wiki can be embedded as a
 subfolder inside an ordinary code repository and used as an internal,
 agent-navigable documentation layer — see the
 [LLM-maintained wiki](./llm-maintained-wiki.md) pattern it specialises.
+
+## Quick Reference
+
+- Two operating modes, declared in `cosmicmind.config.json`: `headless` (no website) and `site` (Astro renderer active).
+- In headless mode the `publish` flag and all Publishing Rules are **inert**; the sidecars are still generated, for the agent.
+- The generator ships as one bundled, dependency-free file (`cosmicmind.mjs`) — headless mode needs no `npm install`.
+- Paths resolve from the config, so the same unit works standalone or embedded as a subfolder in a host repo.
+- `npm run add-site` switches to `site` mode: flips every page to `publish: true`, runs a non-blocking health check, regenerates sidecars.
 
 ## The mode switch
 

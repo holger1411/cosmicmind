@@ -16,7 +16,7 @@ covers:
 aliases:
   - "Karpathy"
 created: 2026-04-08
-updated: 2026-04-08
+updated: 2026-06-11
 sources:
   - type: url
     title: "LLM Wiki (GitHub Gist)"
@@ -37,6 +37,16 @@ use rather than being re-derived on each question. CosmicMind is one
 concrete implementation of that proposal, adding a
 [Progressive Disclosure](../concepts/progressive-disclosure-for-machines.md)
 protocol on top to keep the pattern scalable past a few hundred pages.
+
+## Quick Reference
+
+- AI researcher; ex-Tesla (Autopilot), ex-OpenAI, ex-Stanford.
+- Author of the April 2026 gist **"LLM Wiki"** — CosmicMind's primary upstream inspiration.
+- Gist's core claim: LLMs should *compile* knowledge into a persistent Markdown wiki instead of re-retrieving (RAG) on every query.
+- Proposes a three-layer architecture: raw sources → wiki → schema/config.
+- Canonical operations: **ingest**, **query**, **lint**; good query answers are filed back as pages.
+- Division of labour: humans curate sources and ask questions; LLMs summarise, cross-reference, and file.
+- CosmicMind extends the gist with [Progressive Disclosure](../concepts/progressive-disclosure-for-machines.md).
 
 ## The LLM Wiki gist
 

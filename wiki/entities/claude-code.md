@@ -13,7 +13,7 @@ covers:
 aliases:
   - "Claude Code CLI"
 created: 2026-04-08
-updated: 2026-04-08
+updated: 2026-06-11
 sources:
   - type: url
     title: "Claude Code"
@@ -35,6 +35,14 @@ not strictly require Claude Code specifically — any LLM agent with
 comparable tool use and file-access capabilities could execute the
 contract — but Claude Code is the reference implementation the
 project is developed against.
+
+## Quick Reference
+
+- Anthropic's official CLI coding agent; the **reference maintaining LLM** for CosmicMind.
+- Reads `CLAUDE.md` as a normative contract: Progressive Disclosure, ingest workflow, publishing rules.
+- Required capabilities: file-level tool use (`Read`/`Edit`/`Write`), command execution (`Bash`), persistent session context.
+- Model tiers: Opus for ambiguous ingests and lint passes, Sonnet for routine updates, Haiku for mechanical jobs.
+- Not strictly required — any agent with comparable tool use can run the contract after translating the tool vocabulary.
 
 ## What Claude Code brings to the contract
 

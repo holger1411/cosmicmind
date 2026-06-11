@@ -13,11 +13,12 @@ covers:
   - heading-count-signal
   - catalog-granularity-interaction
   - stage-0-scope-read
+  - quick-reference-tier
 aliases:
   - "Progressive Disclosure"
   - "3-stage loading"
 created: 2026-04-08
-updated: 2026-04-08
+updated: 2026-06-11
 sources:
   - type: url
     title: "CLAUDE.md — Progressive Disclosure section"
@@ -46,6 +47,15 @@ quality. It is implemented in `CLAUDE.md` as a normative contract
 and realised technically by three generated sidecar files:
 [`_manifest.json`](../notes/manifest-schema.md), `_backlinks.json`,
 and [`_toc.json`](../notes/toc-sidecar.md).
+
+## Quick Reference
+
+- Core protocol: load wiki content in stages — **manifest → TOC → body** — never everything at once.
+- Stage 0 (always first): read `wiki/_scope.md`; Stage 1: scan `_manifest.json`; Stage 2: consult `_toc.json`; Stage 3: read 2–5 confirmed bodies.
+- Stage 3 is itself tiered: a page's `## Quick Reference` section (grep-extractable, 5–10 lines) often replaces the full body read.
+- `heading_count` in the manifest signals whether a Stage 2 TOC consult is worth it.
+- Skip rules exist: explicitly named page → straight to body; aggressive-granularity wikis usually skip Stage 2.
+- Pays off most in catalog wikis with large, section-rich pages; essential past ~500 pages.
 
 ## The three stages
 
@@ -122,6 +132,34 @@ section-level filtering is impossible without it. The trade-off
 (one extra small read per ingest) buys the ability to drop
 irrelevant candidates without ever loading their bodies — which
 becomes essential as the wiki grows past ~500 pages.
+
+## The content-bearing middle tier: Quick Reference
+
+Since 2026-06-11 the protocol has a refinement inside Stage 3,
+adopted from a sibling experiment (a markdown-only LLM gamemaster
+wiki that ran the same lazy-loading idea with zero tooling): every
+`entity`, `concept`, and `topic` page carries a `## Quick Reference`
+section — 5–10 bullet lines directly after the lead paragraph,
+written to be sufficient for routine interactions on their own.
+
+The difference from the TOC stage is what the tier *carries*:
+
+- `_toc.json` describes **structure** — it tells the agent which
+  sections exist, so it can decide what to read.
+- The Quick Reference carries **content** — it often makes reading
+  the rest of the page unnecessary.
+
+Because the section heading is a fixed string, the agent can extract
+it without loading the body at all:
+
+```
+Grep "^## Quick Reference" wiki/entities/die-hard.md -A 12
+```
+
+The hard 10-line cap is enforced by the lint pass (`quick-ref-bloat`),
+which keeps the tier cheap enough to grep speculatively. The two
+middle tiers compose rather than compete: TOC decides *whether and
+where* to read; Quick Reference frequently ends the read early.
 
 ## When to skip stages
 

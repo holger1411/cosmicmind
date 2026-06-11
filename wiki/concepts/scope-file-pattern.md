@@ -19,7 +19,7 @@ aliases:
   - "_scope.md"
   - "Scope declaration"
 created: 2026-04-08
-updated: 2026-04-08
+updated: 2026-06-11
 sources:
   - type: url
     title: "wiki/_scope.md (this wiki)"
@@ -46,6 +46,15 @@ The scope file is the answer to *"is this in scope?"*, *"should this
 be its own page?"*, *"what tags does this belong under?"*, and
 *"what do we do with material that doesn't fit?"* — and the agent
 defers to it rather than improvising.
+
+## Quick Reference
+
+- Pattern: every LLM-maintained wiki carries a human-authored `wiki/_scope.md` declaring **what the wiki is for**.
+- Read as **Stage 0** of every operation — before the manifest, before any body.
+- Declares: subject, granularity (`catalog` / `aggressive` / custom), `default_types`, `spinoff_rules`, in/out of scope, `on_out_of_scope` policy, tag hints.
+- Purpose: prevents granularity and tag drift across ingests by making those decisions deterministic.
+- Changing the scope repivots **future** work only; existing pages stay untouched until an explicit lint.
+- If missing: the wiki is treated as "experimental / no fixed subject" and the agent asks at proposal time.
 
 ## Why scope files exist
 
