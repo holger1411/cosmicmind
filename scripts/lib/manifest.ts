@@ -121,6 +121,17 @@ function normaliseDate(value: unknown): string | undefined {
   return String(value);
 }
 
+/** Strip inline markdown from a heading so its slug matches rehype-slug's. */
+export function cleanHeadingText(text: string): string {
+  return text
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/_([^_]+)_/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .trim();
+}
+
 function extractHeadings(body: string): Heading[] {
   const segments = body.split(/^```[^\n]*\n/m);
   const outsideCode = segments.filter((_, i) => i % 2 === 0).join('\n');
@@ -129,13 +140,7 @@ function extractHeadings(body: string): Heading[] {
   const headings: Heading[] = [];
   for (const match of outsideCode.matchAll(headingRe)) {
     const level = match[1].length;
-    const text = match[2]
-      .replace(/`([^`]+)`/g, '$1')
-      .replace(/\*\*([^*]+)\*\*/g, '$1')
-      .replace(/\*([^*]+)\*/g, '$1')
-      .replace(/_([^_]+)_/g, '$1')
-      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-      .trim();
+    const text = cleanHeadingText(match[2]);
     if (!text) continue;
     headings.push({ level, slug: slugger.slug(text), text });
   }
@@ -177,16 +182,20 @@ export async function collectPages(config: CosmicConfig): Promise<Collected> {
     const tags = Array.isArray(data.tags) ? (data.tags as string[]) : [];
     for (const tag of tags) tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
 
+    // Omit absent optional fields entirely (no `key: undefined`) so the
+    // in-memory entry is deep-equal to its JSON.stringify/parse round-trip.
+    const created = normaliseDate(data.created);
+    const updated = normaliseDate(data.updated);
     pages.push({
       id,
       title: typeof data.title === 'string' ? data.title : id,
-      type: typeof data.type === 'string' ? data.type : undefined,
-      tags: tags.length > 0 ? tags : undefined,
-      summary: typeof data.summary === 'string' ? data.summary : undefined,
-      covers: Array.isArray(data.covers) ? (data.covers as string[]) : undefined,
-      aliases: Array.isArray(data.aliases) ? (data.aliases as string[]) : undefined,
-      created: normaliseDate(data.created),
-      updated: normaliseDate(data.updated),
+      ...(typeof data.type === 'string' ? { type: data.type } : {}),
+      ...(tags.length > 0 ? { tags } : {}),
+      ...(typeof data.summary === 'string' ? { summary: data.summary } : {}),
+      ...(Array.isArray(data.covers) ? { covers: data.covers as string[] } : {}),
+      ...(Array.isArray(data.aliases) ? { aliases: data.aliases as string[] } : {}),
+      ...(created ? { created } : {}),
+      ...(updated ? { updated } : {}),
       word_count: body.trim().split(/\s+/).filter(Boolean).length,
       heading_count: headings.length,
       backlink_count: 0,

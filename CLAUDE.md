@@ -90,7 +90,22 @@ agent's context focused on what is actually needed.
 
 ### Stage 1 — Manifest Scan (always start here)
 
-Read `wiki/_manifest.json`. This gives you the relevance signals for
+**Preferred (token-cheap): query instead of read.** The CLI filters the
+manifest for you, so you never load entries you don't need:
+
+```bash
+node cosmicmind.mjs find --tag astro                  # by tag (repeatable, ANDed)
+node cosmicmind.mjs find --type entity --query "ingest"   # type + free text
+node cosmicmind.mjs find --query "quick reference" --json # full entries as JSON
+```
+
+`--query` matches case-insensitively across `id`, `title`, `summary`,
+`covers`, and `aliases`. The default output is one compact line per hit
+(id, type, title, summary, tags) — usually all you need to pick
+candidates. Reserve the full `wiki/_manifest.json` read for tasks that
+genuinely need the whole picture (lint, stats, tag-vocabulary work).
+
+Reading the manifest gives you the relevance signals for
 every page in the wiki without touching any body:
 
 - Site-wide stats (total pages, published, drafts, total words, tag count).
@@ -126,13 +141,17 @@ For each candidate from Stage 1, look up its TOC and decide:
 - *"This page is broadly relevant — I want most of it"* → mark for
   full body read.
 
-For wikis under ~500 pages you can load the entire `_toc.json` cheaply
-(~30K tokens). For larger wikis use `jq` to extract only the candidate
-entries:
+The cheapest way to get one page's section list is the CLI (no slug
+arg = mini-TOC):
 
 ```bash
-cat wiki/_toc.json | jq '."entities/die-hard", ."entities/predator-1987"'
+node cosmicmind.mjs section entities/die-hard
 ```
+
+For wikis under ~500 pages you can instead load the entire `_toc.json`
+cheaply (~30K tokens) when you're comparing many candidates at once.
+For larger wikis query per page with the CLI as above (or `jq` on
+`_toc.json` if you also need heading levels/texts).
 
 Stage 2 is what a careful reader does with a book's table of contents:
 skim the chapter list, decide which chapters matter, and only then
@@ -148,8 +167,8 @@ Every `entity`/`concept`/`topic` page carries a `## Quick Reference`
 section — 5–10 bullet lines directly after the lead paragraph,
 written to be sufficient for routine interactions. Extract it
 without loading the body:
-```
-Grep "^## Quick Reference" wiki/entities/die-hard.md -A 12
+```bash
+node cosmicmind.mjs section entities/die-hard quick-reference
 ```
 If the Quick Reference answers the question, **stop here**. This is
 the content-bearing middle tier: unlike the TOC (which only tells
@@ -164,11 +183,13 @@ Returns the whole file, frontmatter included (so you get the full
 `sources` array alongside the body — no separate frontmatter step).
 
 **Section-targeted read** (when only one section matters):
-After looking up the heading slug in `_toc.json`, use `Grep` with
-context lines to extract just that section:
+After picking the heading slug (Stage 2), let the CLI cut the section
+out precisely — from the heading to the next same-level heading,
+subsections included, no `-A 30` guesswork:
+```bash
+node cosmicmind.mjs section entities/die-hard casting-history
 ```
-Grep "^## Casting history" wiki/entities/die-hard.md -A 30
-```
+On an unknown slug the command lists the page's available slugs.
 This pattern matters most for catalog wikis where each entity page
 has many sections and queries are usually section-specific.
 
@@ -201,6 +222,19 @@ drop irrelevant candidates without ever loading their bodies — which
 becomes essential as the wiki grows past ~500 pages.
 
 ## Frontmatter conventions
+
+**Never hand-type a new page's frontmatter.** Scaffold it:
+
+```bash
+node cosmicmind.mjs new <entity|concept|topic|note> <kebab-slug> --title "..."
+```
+
+This creates a conventions-compliant skeleton (frontmatter below,
+plus lead-paragraph placeholder and `## Quick Reference` stub for
+entity/concept/topic pages), refuses near-duplicates of existing
+titles/aliases/slugs (`--force` overrides), and regenerates the
+sidecars so the page is immediately discoverable. You then fill in
+the content and the empty fields (`tags`, `summary`, `sources`, …).
 
 Every wiki page MUST start with frontmatter:
 
@@ -298,9 +332,10 @@ clean body content. Move or delete the original from `inbox/`.
 ### Stage 2: Load wiki context (Progressive Disclosure)
 
 1. Run `npm run manifest` to ensure `_manifest.json` is fresh.
-2. Read `wiki/_manifest.json`. Identify relevant tags from the source
-   content, filter the page list by tag, then narrow by
-   `summary` / `covers` keywords to 2–5 candidate pages.
+2. Identify relevant tags from the source content, then query for
+   candidates instead of reading the whole manifest:
+   `node cosmicmind.mjs find --tag <tag> --query "<keyword>"`.
+   Narrow by `summary` / `covers` keywords to 2–5 candidate pages.
 3. Read the bodies of those 2–5 pages with the `Read` tool.
 
 DO NOT load more than necessary. If you're uncertain whether a page is
@@ -325,7 +360,9 @@ Wait for confirmation. Do not proceed automatically.
 
 ### Stage 4: Execute (after confirmation)
 
-- Create new pages with `publish: false` by default.
+- Create new pages with `node cosmicmind.mjs new <type> <slug> --title "..."`
+  (scaffolds the frontmatter and Quick Reference stub, guards against
+  duplicates), then write the content. `publish` stays `false` by default.
 - Edit existing pages surgically — only change what needs changing.
 - Update the `updated:` date on any page you modified.
 - Add the new source to each affected page's `sources:` array.
@@ -429,25 +466,31 @@ Resolving an entry is always a user decision, never an autonomous one.
 
 Run a health check:
 
-1. Read the full `wiki/_manifest.json` (this is the one case where you
-   legitimately need the whole thing) and `wiki/_contradictions.md`.
-2. Run these named checks (concrete thresholds, not vibes):
+1. Run `node cosmicmind.mjs check`. The CLI implements the mechanical
+   checks deterministically — do NOT re-derive them by reading the
+   manifest yourself:
    - **broken-links** — outgoing markdown links to pages that don't
      exist. Always critical.
    - **missing-quick-ref** — `entity`/`concept`/`topic` pages without
      a `## Quick Reference` section (`notes/` exempt).
    - **quick-ref-bloat** — Quick Reference longer than 10 lines →
      condense, push detail into body sections.
-   - **orphans** — pages with `backlink_count: 0` that are not
+   - **missing/overlong summary** — no `summary`, or over 200 chars.
+   - **orphans** — pages with no incoming links that are not
      top-level topic pages. Integrate or flag.
    - **stale** — `updated` more than 90 days old on a page with
      incoming links (someone depends on it; is it still right?).
-   - **tag-chaos** — near-synonym tags, plural/singular duplicates,
-     casing violations.
-   - **open-contradictions** — ledger entries with `Status: open`
-     older than 30 days. Re-surface them to the user.
+   - **tag-chaos** — plural/singular duplicates, casing and
+     kebab-case violations.
+   - **open-contradictions** — count of ledger entries with
+     `Status: open`.
    - **(site mode only)** published pages linking to drafts;
      published pages without sources.
+2. Add the judgment-only checks the CLI cannot do: near-synonym tags
+   beyond mechanical detection (e.g. `film` vs `movie`), pages that
+   drifted out of scope under the current `_scope.md`, open
+   contradictions that have been open too long (read
+   `wiki/_contradictions.md` for context).
 3. Group findings by severity (critical / important / nice-to-have).
 4. Report: append a `## [YYYY-MM-DD] lint` entry to `wiki/log.md`
    listing the findings (no separate report files). Propose fixes to

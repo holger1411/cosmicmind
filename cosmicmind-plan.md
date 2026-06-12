@@ -1,10 +1,16 @@
 # CosmicMind — Architektur- und Implementierungsplan
 
 > An open-source LLM-maintained wiki compiler, built on Astro.
-> Working title: CosmicMind · Stand: April 2026 · Astro 6 · Tailwind 4 · Vercel
+> Working title: CosmicMind · Stand: Juni 2026 · Astro 6 · Tailwind 4 · Vercel (optional, nur im `site`-Modus)
 >
 > **Core principle:** The wiki is designed to be read by both humans and AI agents,
 > with progressive disclosure as the central architectural idea.
+>
+> **Revision 2026-06-12:** In-Place-Refresh gegen den implementierten Stand —
+> Scope-Datei als Stage 0, 3-stufige Progressive Disclosure (Manifest → TOC → Body),
+> Headless-/Site-Modus mit gebündelter `cosmicmind.mjs` CLI, Quick-Reference- und
+> Lead-Paragraph-Konvention, Contradictions Ledger, Self-Capture-Subsystem.
+> Die operative Wahrheit für den Agent ist die `CLAUDE.md` im Repo-Root.
 
 ---
 
@@ -15,25 +21,29 @@
 3. [Die drei Schichten für drei Zielgruppen](#die-drei-schichten-für-drei-zielgruppen)
 4. [Ausgangspunkt: Karpathys Konzept](#ausgangspunkt-karpathys-konzept)
 5. [Die Architektur-Entscheidung](#die-architektur-entscheidung)
-6. [Repository-Struktur](#repository-struktur)
-7. [Die /raw Strategie](#die-raw-strategie)
-8. [Der Tech-Stack](#der-tech-stack)
-9. [Astro-Konfiguration im Detail](#astro-konfiguration-im-detail)
-10. [Tailwind 4 Integration](#tailwind-4-integration)
-11. [Das Manifest als KI-Index](#das-manifest-als-ki-index)
-12. [Der RSS Feed für Menschen](#der-rss-feed-für-menschen)
-13. [Der Ingest-Workflow](#der-ingest-workflow)
-14. [Backlinks und Graph-View](#backlinks-und-graph-view)
-15. [Markdown-Link-Handling](#markdown-link-handling)
-16. [Die CLAUDE.md Schema-Datei](#die-claudemd-schema-datei)
-17. [Suche mit Pagefind](#suche-mit-pagefind)
-18. [Tag-System](#tag-system)
-19. [Skalierung: Wie eine KI das Wiki überblickt](#skalierung-wie-eine-ki-das-wiki-überblickt)
-20. [Deployment auf Vercel](#deployment-auf-vercel)
-21. [Optional: Obsidian als View-Layer](#optional-obsidian-als-view-layer)
-22. [Open Source Considerations](#open-source-considerations)
-23. [Was bewusst nicht enthalten ist](#was-bewusst-nicht-enthalten-ist)
-24. [Roadmap der Implementierung](#roadmap-der-implementierung)
+6. [Betriebsmodi: Headless oder Site](#betriebsmodi-headless-oder-site)
+7. [Die Scope-Datei als Stage 0](#die-scope-datei-als-stage-0)
+8. [Repository-Struktur](#repository-struktur)
+9. [Die /raw Strategie](#die-raw-strategie)
+10. [Der Tech-Stack](#der-tech-stack)
+11. [Astro-Konfiguration im Detail](#astro-konfiguration-im-detail)
+12. [Tailwind 4 Integration](#tailwind-4-integration)
+13. [Das Manifest als KI-Index](#das-manifest-als-ki-index)
+14. [Seitenkonventionen: Lead-Paragraph, Quick Reference, Contradictions Ledger](#seitenkonventionen-lead-paragraph-quick-reference-contradictions-ledger)
+15. [Der RSS Feed für Menschen](#der-rss-feed-für-menschen)
+16. [Der Ingest-Workflow](#der-ingest-workflow)
+17. [Backlinks und Graph-View](#backlinks-und-graph-view)
+18. [Markdown-Link-Handling](#markdown-link-handling)
+19. [Die CLAUDE.md Schema-Datei](#die-claudemd-schema-datei)
+20. [Suche mit Pagefind](#suche-mit-pagefind)
+21. [Tag-System](#tag-system)
+22. [Skalierung: Wie eine KI das Wiki überblickt](#skalierung-wie-eine-ki-das-wiki-überblickt)
+23. [Deployment auf Vercel](#deployment-auf-vercel)
+24. [Self-Capture: Sessions als Quellen](#self-capture-sessions-als-quellen)
+25. [Optional: Obsidian als View-Layer](#optional-obsidian-als-view-layer)
+26. [Open Source Considerations](#open-source-considerations)
+27. [Was bewusst nicht enthalten ist](#was-bewusst-nicht-enthalten-ist)
+28. [Roadmap der Implementierung](#roadmap-der-implementierung)
 
 ---
 
@@ -51,15 +61,17 @@ CosmicMind basiert auf einer Insight, die nach bestem Wissen bisher nirgendwo ex
 
 Wenn eine KI ein Wiki mit 500 Artikeln durchsucht, um zu entscheiden, wie sie eine neue Quelle integrieren soll, ist der naive Ansatz: alle 500 Artikel in den Context laden. Bei durchschnittlich 2000 Wörtern pro Artikel sind das ~800.000 Tokens — weit jenseits jedes Context-Windows. Selbst bei RAG mit Embeddings bekommt die KI nur die ähnlichsten Chunks, ohne strukturelle Übersicht über das Wiki zu haben.
 
-### Die Lösung: Zwei Ebenen mit zunehmender Tiefe
+### Die Lösung: Drei Stufen mit zunehmender Tiefe
 
-Statt alles auf einmal zu laden, konsumiert die KI das Wiki in zwei Stufen. Jede Stufe ist ein eigenständiges Artefakt mit klar definierten Signalen, und jede Stufe ermöglicht eine Ja/Nein/Vielleicht-Entscheidung, ob die nächste Stufe geladen werden soll.
+Statt alles auf einmal zu laden, konsumiert die KI das Wiki in drei Stufen. Jede Stufe ist ein eigenständiges Artefakt mit klar definierten Signalen, und jede Stufe ermöglicht eine Ja/Nein/Vielleicht-Entscheidung, ob die nächste Stufe geladen werden soll.
 
-**Stufe 1 — Index-Scan** (~5–20% der Tokens, je nach Wiki-Größe): Die KI lädt das maschinenlesbare `manifest.json`, das *alle* Wiki-Seiten mit reichhaltigen Relevance-Signalen enthält: Titel, ID, Type, Tags, Summary, Covers, Aliases, `created`/`updated`, `word_count`, `backlink_count`, `has_sources`, `publish`. Bei 500 Artikeln sind das ~40K Tokens — die KI hat die *komplette Topologie plus alle Entscheidungs-Signale* des Wikis in ihrem Arbeitsgedächtnis.
+**Stufe 1 — Manifest-Scan** (~5–20% der Tokens, je nach Wiki-Größe): Die KI lädt das maschinenlesbare `manifest.json`, das *alle* Wiki-Seiten mit reichhaltigen Relevance-Signalen enthält: Titel, ID, Type, Tags, Summary, Covers, Aliases, `created`/`updated`, `word_count`, `heading_count`, `backlink_count`, `has_sources`, `publish`. Bei 500 Artikeln sind das ~40K Tokens — die KI hat die *komplette Topologie plus alle Entscheidungs-Signale* des Wikis in ihrem Arbeitsgedächtnis. Daraus entstehen 3–10 Kandidaten-Seiten.
 
-**Stufe 2 — Body-Loading** (~2–10% der Tokens): Für die 2–5 Seiten, die die KI nach dem Manifest-Scan tatsächlich aktualisieren oder zitieren will, lädt sie den vollständigen Markdown-Body. Dabei bekommt sie den Body *und* das Frontmatter (inkl. der vollen `sources`-Liste) in einem Read — ein separater "Frontmatter-only"-Schritt ist nicht nötig, weil Claude Code's `Read`-Tool das Frontmatter ohnehin als Teil des Files liefert.
+**Stufe 2 — TOC-Consult** (`wiki/_toc.json`): Für die Kandidaten konsultiert die KI das generierte TOC-Sidecar — die Heading-Liste jeder Seite mit Anchor-Slugs (erzeugt mit `github-slugger`, in Parität zu `rehype-slug` auf der gerenderten Site). Das ist *genuin neue Information*, die nirgendwo sonst lebt: Eine Heading-Liste erlaubt es, irrelevante Kandidaten zu verwerfen oder gezielt einzelne Sections zu markieren, ohne je einen Body zu laden. Bei kleinen Wikis (<500 Seiten) lädt man `_toc.json` komplett, darüber selektiv (z.B. via `jq`).
 
-> **Designentscheidung:** Ein früher Entwurf sah drei Stufen vor (Manifest → Frontmatter → Body). Das wurde bewusst auf zwei reduziert, weil (a) das Manifest alle Signale bereits enthält, die die KI für die Relevance-Entscheidung braucht, und (b) es kein Tool gibt, das "nur das Frontmatter" effizient lesen kann — `Read` lädt das ganze File sowieso. Zwei Stufen sind konzeptionell ehrlicher und implementieren sich einfacher.
+**Stufe 3 — Body-Loading** (~2–10% der Tokens): Für die 2–5 bestätigten Seiten gibt es drei Lese-Muster, billigstes zuerst: (a) **Quick-Reference-Read** — jede `entity`/`concept`/`topic`-Seite trägt eine `## Quick Reference`-Section (5–10 Bullet-Zeilen), die sich per `Grep "^## Quick Reference" <file> -A 12` extrahieren lässt und Routine-Anfragen oft komplett beantwortet; (b) **Full-Body-Read** via `Read` — liefert Body *und* Frontmatter (inkl. der vollen `sources`-Liste) in einem Zugriff; (c) **Section-targeted Read** — über den Heading-Slug aus `_toc.json` per `Grep "^## <Heading>" <file> -A 30` nur die relevante Section.
+
+> **Designentscheidung (revidiert):** Ein früher Entwurf sah drei Stufen vor (Manifest → Frontmatter → Body); das wurde zwischenzeitlich auf zwei reduziert, weil das Manifest alle Frontmatter-Signale bereits enthält und kein Tool "nur das Frontmatter" effizient liest. Diese Reduktion war ihrerseits ein Fehler — aber nicht, weil die Frontmatter-Stufe doch nützlich wäre: Die heutige Mittelstufe ist ein **TOC-Consult**, kein Frontmatter-Read. Heading-Listen sind echte Zusatzinformation und ermöglichen Section-Level-Filterung, die mit Manifest allein unmöglich ist. Die 3-stufige Variante (Manifest → TOC → Body) ist die korrekte.
 
 ### Die Token-Mathematik
 
@@ -68,10 +80,11 @@ Bei einem Wiki mit 500 Artikeln und einer typischen Ingest-Operation:
 | Stufe | Was wird geladen | Tokens |
 |---|---|---|
 | 1 | Kompletter `manifest.json` | ~40.000 |
-| 2 | Body (inkl. Frontmatter) von 2–3 relevanten Seiten | ~8.000–12.000 |
-| **Total** | | **~48.000–52.000** |
+| 2 | `_toc.json` (komplett bei <500 Seiten, sonst selektiv pro Kandidat) | ~5.000–30.000 |
+| 3 | Body (inkl. Frontmatter) von 2–3 relevanten Seiten — oft nur Quick Reference oder eine Section | ~2.000–12.000 |
+| **Total** | | **~50.000–80.000** |
 
-Das ist **~25% eines 200K Context-Windows**. Für eine Ingest-Operation, die einen 500-Artikel-Wiki komplett berücksichtigt, ist das bemerkenswert wenig. Zum Vergleich: Der naive Ansatz wäre ~800K Tokens — jenseits jedes existierenden Windows. Der Effizienzgewinn ist ein Faktor 16.
+Das sind **~25–40% eines 200K Context-Windows** — und die TOC-Stufe amortisiert sich, weil sie Body-Reads verhindert: Kandidaten, deren Sections nicht passen, werden verworfen, bevor je ein Body geladen wird. Zum Vergleich: Der naive Ansatz wäre ~800K Tokens — jenseits jedes existierenden Windows. Der Effizienzgewinn bleibt ein Faktor >10 und wächst mit der Wiki-Größe.
 
 ### Warum das wichtig ist
 
@@ -179,6 +192,53 @@ Statt zwei Verzeichnisse zu haben, regelt ein **Frontmatter-Flag** (`publish: tr
 
 **Vorteil:** Drafts und finale Inhalte leben im selben Wiki, Backlinks funktionieren über die Grenze hinweg, der Agent kann beim Linting prüfen, ob eine published Seite auf nicht-published Seiten verweist.
 
+**Zwei spätere Präzisierungen:**
+
+1. **Auto-Publish-Override (Projekt-Policy, nur `site`-Modus):** Der Projekt-Owner kann festlegen, dass neue/aktualisierte Seiten automatisch `publish: true` bekommen, sobald *alle* Publishing-Regeln erfüllt sind (echter Inhalt, mindestens eine Source, keine broken Links, keine sensiblen Daten). Der Override entfernt nur den manuellen Bestätigungs-Schritt, nie die Checks. Scheitert eine Regel, bleibt die Seite Draft und der Agent nennt den Grund.
+2. **Im `headless`-Modus ist das `publish`-Flag inert** (siehe nächste Sektion) — es gibt keinen Renderer, also keine Publish/Draft-Unterscheidung.
+
+---
+
+## Betriebsmodi: Headless oder Site
+
+CosmicMind läuft in einem von zwei Modi, deklariert in `cosmicmind.config.json` im Repo-Root:
+
+```json
+{
+  "mode": "headless",
+  "paths": { "wiki": "wiki", "raw": "raw" },
+  "site": { "enabled": false }
+}
+```
+
+**`headless` (Default, auch wenn die Config fehlt):** Es gibt keine Website. Das Wiki ist eine interne, einbettbare Dokumentationsschicht — z.B. als Wissens-Layer in einem bestehenden Projekt-Repo. Das `publish`-Flag und alle Publishing-Regeln sind **inert**. Die Sidecars (`_manifest.json`, `_backlinks.json`, `_toc.json`) werden trotzdem generiert: Sie existieren für den **Agent**, nicht für einen Renderer. Link-Integrität bleibt relevant (ein kaputter Cross-Link ist ein echter Doku-Defekt).
+
+**`site`:** Der Astro-Delivery-Layer ist aktiv. Publishing-Regeln, Stage 5 des Ingest-Workflows und der öffentliche `/manifest.json`-Endpoint gelten wie beschrieben.
+
+**Der Wechsel headless → site** ist ein einziger Befehl: `npm run add-site`. Er flippt die Config auf `site`-Modus, setzt `publish: true` auf jede Seite (Veröffentlichung ist der Zweck des Wechsels), führt einen nicht-blockierenden Health-Check aus (warnt vor broken Links / fehlenden Sources), regeneriert die Sidecars und druckt die Astro-Install-Kommandos.
+
+**Die gebündelte CLI:** Alle Agent-seitigen Operationen laufen über `cosmicmind.mjs` — ein per esbuild aus `scripts/cli.ts` gebautes, **zero-dependency** Single-File-Bundle (`npm run build:cli` regeneriert es; es ist via `.gitattributes` als `linguist-generated` markiert und wird nie von Hand editiert). Subcommands: `manifest` (Sidecars regenerieren), `check` (Health-/Broken-Link-Check), `add-site` (Modus-Wechsel), `capture` (siehe Self-Capture-Sektion). Der Agent braucht damit **keine npm-Dependencies**, um das Wiki zu pflegen — `node cosmicmind.mjs manifest` läuft überall, wo Node 22+ installiert ist. Die `npm run`-Scripts im Root sind dünne Wrapper darum.
+
+Progressive Disclosure ist **modus-unabhängig** — die drei Stufen gelten in beiden Modi gleich.
+
+---
+
+## Die Scope-Datei als Stage 0
+
+Bevor der Agent *irgendetwas* tut — vor dem Manifest, vor dem Inbox-Scan, vor jeder Spinoff-Entscheidung — liest er `wiki/_scope.md`. Diese **human-authored** Datei (YAML-Frontmatter + Markdown-Body, wie Wiki-Seiten, aber per Underscore-Präfix von der Content Collection ausgeschlossen) ist die Antwort auf "Wofür ist dieses Wiki?":
+
+- **Titel und Subject** des Wikis (der Generator injiziert sie als `site.title`/`site.subject` ins Manifest — Site-Titel ist damit eine Ein-Zeilen-Änderung in `_scope.md`, nicht hardcoded im Layout)
+- **Granularitäts-Policy** (`catalog` vs. `aggressive` vs. custom): Dasselbe Quellmaterial produziert unter verschiedenen Scopes völlig verschiedene Wikis — eine aggressive Split-Policy macht aus einem Film 5+ Seiten, eine Catalog-Policy eine Zeile
+- **`default_types`**: welcher Page-Type für welche Art neuen Contents
+- **`spinoff_rules`**: wann eine neue Seite entsteht vs. eine bestehende wächst
+- **`in_scope` / `out_of_scope`**-Beispiele und die **`on_out_of_scope`-Policy** (`ask_user` / `drop` / `park_in_drafts`)
+- **`tag_namespace_hint`**: bevorzugte Tags für dieses Wiki
+- **`lead_paragraph_principle`** (siehe Seitenkonventionen)
+
+**Warum first-class:** Ohne deklarierten Scope muss der Agent bei jedem Ingest die Granularität raten, und der Nutzer hat keinen Hebel, wenn er falsch rät. Mit Scope-Datei ist jede Ambiguität ("soll das eine eigene Seite werden?", "gehört diese Quelle überhaupt hierher?") auf eine einzige Quelle der Wahrheit zurückführbar. Fehlt `_scope.md`, gilt das Wiki als "experimentell / ohne festes Subject" und der Agent fragt den Nutzer.
+
+Scope-Änderungen aktualisieren bestehende Seiten **nicht** automatisch — der Agent identifiziert Borderline-Seiten und wartet auf Anweisungen. Destruktive Operationen sind opt-in.
+
 ---
 
 ## Repository-Struktur
@@ -197,10 +257,14 @@ cosmicmind/
 │   ├── topics/                   # Thematische Übersichten
 │   ├── notes/                    # Persönliche Notizen, Drafts
 │   ├── assets/                   # Bilder (vom Agent heruntergeladen)
+│   ├── _scope.md                 # Human-authored: Wiki-Scope (Stage 0)
+│   ├── _contradictions.md        # Authored: Ledger für Fakten-Konflikte
 │   ├── _manifest.json            # Generiert: KI-Discovery-Index
+│   ├── _backlinks.json           # Generiert: volle Backlink-Map
+│   ├── _toc.json                 # Generiert: Heading-Index pro Seite (PD Stage 2)
 │   └── log.md                    # Karpathys chronologisches Log
 │
-├── site/                         # Astro 6 Projekt
+├── site/                         # Astro 6 Projekt (nur im site-Modus aktiv)
 │   ├── src/
 │   │   ├── content.config.ts     # loader: glob({ base: "../wiki" })
 │   │   ├── layouts/
@@ -233,15 +297,23 @@ cosmicmind/
 │   ├── package.json
 │   └── tsconfig.json
 │
-├── scripts/
-│   └── generate-manifest.ts      # Generiert wiki/_manifest.json
+├── scripts/                      # CLI-Quellcode (TypeScript)
+│   ├── cli.ts                    # Entry: manifest | check | add-site | capture
+│   ├── build-cli.mjs             # esbuild-Bundling → cosmicmind.mjs
+│   ├── run-mode.mjs              # dev/build-Wrapper, modus-bewusst
+│   └── lib/                      # manifest, check, add-site, capture, config, …
 │
+├── tests/                        # node --test Suite für die CLI
+│
+├── cosmicmind.config.json        # Betriebsmodus: headless | site
+├── cosmicmind.mjs                # Generiert: zero-dep CLI-Bundle (nie hand-editieren)
+├── capture-contract.md           # Prompt-Kontrakt für den Capture-Agent
 ├── CLAUDE.md                     # Schema für den Agent, mit Ingest-Workflow
 ├── README.md                     # Project-Doku
 ├── LICENSE                       # MIT
 ├── .gitignore                    # Mit /raw-Hinweis
 ├── .vercelignore                 # Schließt /raw vom Deploy aus
-├── vercel.json                   # Build-Config für Vercel
+├── vercel.json                   # Build-Config für Vercel (site-Modus)
 └── package.json                  # Workspace root
 ```
 
@@ -266,9 +338,10 @@ raw/
 Du wirst im Repo zwei `package.json` Files finden, was zunächst verwirrend wirken kann. Die Trennung ist bewusst:
 
 **`package.json` im Repo-Root** enthält:
-- Das Manifest-Generator-Skript (`npm run manifest`)
-- Wrapper-Scripts für den Astro-Build (`npm run dev`, `npm run build` delegieren an `site/`)
-- Dependencies, die nur das Generator-Skript braucht: `gray-matter`, `tsx`
+- Dünne Wrapper um die gebündelte CLI: `npm run manifest` / `check` / `add-site` rufen `node cosmicmind.mjs <cmd>` auf
+- `npm run build:cli` (esbuild-Bundling von `scripts/cli.ts` → `cosmicmind.mjs`) und `npm run verify:bundle`
+- Modus-bewusste Wrapper für den Astro-Build (`npm run dev`, `npm run build` via `scripts/run-mode.mjs`)
+- Nur Dev-Dependencies fürs Bauen und Testen der CLI (esbuild, tsx) — das *Ausführen* der CLI braucht keine einzige Dependency
 - Keine Astro- oder Tailwind-Abhängigkeiten
 
 **`site/package.json`** enthält:
@@ -346,8 +419,10 @@ Vercel führt den Build nur aus, wenn außerhalb von `/raw` Änderungen waren. S
 | Suche | Pagefind | 1.x | Client-Side, Markdown-aware, kein Server |
 | Graph-Rendering | Cytoscape.js | 3.x | Performant, viele Layouts, gut dokumentiert |
 | RSS-Feeds | @astrojs/rss | 4.x | Offizielles Package, native Content-Collection-Integration |
-| Hosting | Vercel | — | Git-Integration, schnelle Deploys |
-| Runtime | Node.js | 22+ | Astro 6 Anforderung |
+| Heading-Slugs | github-slugger | 2.x | `_toc.json`-Anchors in Parität mit `rehype-slug` auf der Site |
+| CLI-Bundling | esbuild | 0.24+ | Bündelt `scripts/cli.ts` zum zero-dep `cosmicmind.mjs` |
+| Hosting | Vercel | — | Git-Integration, schnelle Deploys (nur `site`-Modus) |
+| Runtime | Node.js | 22+ | Astro 6 Anforderung; reicht allein für die headless CLI |
 
 ### Begründung der wichtigen Entscheidungen
 
@@ -599,6 +674,8 @@ const { title } = Astro.props;
 
 Das `manifest.json` ist das **primäre Discovery-Artefakt für KI-Konsumenten**. Es konsolidiert zwei zuvor getrennte Konzepte: den Skalierungs-Index für den lokalen Agent und den öffentlichen KI-lesbaren Site-Index. Ein File, zwei Zwecke.
 
+Der Generator (`cosmicmind manifest`) erzeugt es zusammen mit zwei Geschwister-Artefakten: `wiki/_backlinks.json` (volle Backlink-Map, siehe Backlinks-Sektion) und `wiki/_toc.json` (Heading-Index pro Seite mit Anchor-Slugs — die Datenbasis für Progressive Disclosure Stage 2 *und* die TOC-Sidebar der Site). Der `site.title`/`site.subject`-Block stammt aus `wiki/_scope.md` — der Generator liest die Scope-Datei und injiziert Titel, Subject und die strukturierten Scope-Regeln ins Manifest, sodass Layouts und RSS den Titel nie hardcoden müssen.
+
 ### Warum nicht "Feed"?
 
 Das Manifest ist kein Feed im klassischen Sinn. Ein Feed ist ein Stream von Updates, zeitlich sortiert, für Reader die Benachrichtigungen wollen. Das Manifest ist ein **kompletter Site-Index** — eine Momentaufnahme aller Wiki-Seiten mit ihren Metadaten, optimiert für Discovery und Relevance-Matching.
@@ -634,6 +711,7 @@ Die Analogie zu Wikipedia: Wikipedia hat einen RSS-Feed für "Recent Changes" un
       "aliases": ["Transformer", "Vaswani Architecture"],
       "updated": "2026-03-22",
       "word_count": 3200,
+      "heading_count": 9,
       "backlink_count": 43,
       "has_sources": true,
       "publish": true
@@ -647,6 +725,7 @@ Die Analogie zu Wikipedia: Wikipedia hat einen RSS-Feed für "Recent Changes" un
       "covers": ["tesla-autopilot", "openai-founding", "cs231n"],
       "updated": "2026-04-05",
       "word_count": 1840,
+      "heading_count": 6,
       "backlink_count": 17,
       "has_sources": true,
       "publish": true
@@ -659,6 +738,7 @@ Die Analogie zu Wikipedia: Wikipedia hat einen RSS-Feed für "Recent Changes" un
       "summary": "Work-in-progress notes on sparse MoE layers",
       "updated": "2026-04-01",
       "word_count": 420,
+      "heading_count": 1,
       "backlink_count": 0,
       "has_sources": false,
       "publish": false
@@ -691,6 +771,7 @@ Die Analogie zu Wikipedia: Wikipedia hat einen RSS-Feed für "Recent Changes" un
 
 **Importance Signals**:
 - `word_count`: Indikator für Tiefe (Stub vs tiefer Artikel)
+- `heading_count`: billiger Tiefen-Indikator (~5 Tokens pro Eintrag) — 0–2 Headings = Stub/Kurznotiz, 8+ = Deep-Dive, dessen TOC sich in Stage 2 lohnt
 - `backlink_count`: Indikator für Zentralität im Wiki
 
 **Boolean Flags**:
@@ -706,7 +787,7 @@ Die Analogie zu Wikipedia: Wikipedia hat einen RSS-Feed für "Recent Changes" un
 
 ### Öffentlich vs Intern
 
-Das Manifest existiert in zwei Varianten:
+Das Manifest existiert in zwei Varianten (die öffentliche nur im `site`-Modus — im `headless`-Modus gibt es ausschließlich das lokale `wiki/_manifest.json`):
 
 **`wiki/_manifest.json`** (lokal, im Repo): Enthält alle Seiten, auch drafts. Wird beim Build generiert und auch vom lokalen Agent bei Ingest-Operationen gelesen.
 
@@ -772,7 +853,7 @@ export const GET: APIRoute = () => {
 
 ### Der Generator
 
-Das Manifest wird vom zentralen Skript `scripts/generate-manifest.ts` erzeugt. Dieses Skript hat zwei Aufruf-Kontexte:
+Das Manifest wird vom zentralen Generator erzeugt — heute `scripts/lib/manifest.ts`, gebündelt in die zero-dep CLI und aufgerufen als `node cosmicmind.mjs manifest` (Wrapper: `npm run manifest`); ursprünglich als Standalone-Skript `scripts/generate-manifest.ts` spezifiziert. Der Generator hat zwei Aufruf-Kontexte:
 
 1. **Vom Agent vor jedem Ingest**: `npm run manifest` — damit der Agent die frische Topologie kennt
 2. **Von Astro beim Build**: Als `prebuild` Hook in `package.json`
@@ -1024,6 +1105,38 @@ Damit ignoriert GitHub das File bei Diff-Statistiken und im "Code"-View, aber di
 
 ---
 
+## Seitenkonventionen: Lead-Paragraph, Quick Reference, Contradictions Ledger
+
+Drei Konventionen, die sich im Betrieb als tragend erwiesen haben und inzwischen Teil des Schemas (CLAUDE.md) sind:
+
+### Das Lead-Paragraph-Prinzip
+
+Der erste Absatz jeder Wiki-Seite muss **self-contained** sein und die wichtigsten Cross-References als Inline-Links nennen. Ein Leser (oder Agent), der von außen kommt, erkennt die Einordnung der Seite in einem Absatz, ohne zu scrollen.
+
+Das Prinzip ist deklariert in `wiki/_scope.md` (`lead_paragraph_principle`) und hat eine strukturelle Konsequenz: Es macht **Einzelseiten-Ausnahmen in Catalog-Wikis akzeptabel**. Eine Borderline-Seite, die strenge Scope-Regeln eigentlich verletzt, kostet den Leser höchstens einen Absatz, wenn ihr Lead sie sauber am Eltern-Thema verankert. Strikte Scope-Regeln werden so zur Richtlinie statt zum harten Cutoff.
+
+### Die Quick-Reference-Konvention
+
+Jede `entity`/`concept`/`topic`-Seite (Ausnahme: `notes/`, die zeremoniefreier bleiben) folgt diesem Body-Layout:
+
+1. **Lead-Paragraph** (siehe oben)
+2. **`## Quick Reference`** — 5–10 Bullet-Zeilen direkt nach dem Lead: Schlüsselfakten, Zahlen, Beziehungen, Ein-Zeilen-Definitionen. Harte Obergrenze: 10 Zeilen. Geschrieben für einen Leser, der *sonst nichts* auf der Seite liest.
+3. Weitere `##`-Sections nach Bedarf
+
+Die Quick Reference ist der **inhaltstragende Mittel-Tier** von Progressive Disclosure Stage 3: Anders als das TOC (das nur sagt, *welche* Sections existieren) ersetzt sie für Routine-Anfragen oft den ganzen Body-Read — extrahierbar per `Grep "^## Quick Reference" <file> -A 12`, ohne das File zu laden. Sie ist ein Vertrag, keine Dekoration: Der Lint prüft sowohl ihr Fehlen (`missing-quick-ref`) als auch Bloat (`quick-ref-bloat`, >10 Zeilen).
+
+### Der Contradictions Ledger (`wiki/_contradictions.md`)
+
+Eine **authored** (nie generierte) Datei für Fakten-Konflikte. Die Regel: Eine Behauptung, die bestehendem Wiki-Inhalt widerspricht, wird **nie stillschweigend überschrieben** — weder beim Ingest (Quelle vs. Seite) noch bei Wartungsarbeit (Seite vs. Seite). Stattdessen:
+
+1. Eintrag im Ledger anlegen (beteiligte Seiten, beide Behauptungen, `Status: open`)
+2. Konflikt dem Nutzer melden (im Ingest-Stage-3-Proposal oder sofort)
+3. Erst nach Nutzer-Entscheidung: Fix anwenden, Eintrag auf `resolved` setzen, Entscheidung in der `Resolution:`-Zeile festhalten. Resolved-Einträge bleiben als Protokoll stehen.
+
+Das Auflösen eines Eintrags ist **immer eine Nutzer-Entscheidung**, nie autonom. Der Lint re-surfaced offene Einträge, die älter als 30 Tage sind (`open-contradictions`). Karpathys "Widersprüche schon markiert" bekommt damit einen konkreten Ort und einen Prozess.
+
+---
+
 ## Der RSS Feed für Menschen
 
 Der RSS-Feed ist bewusst minimalistisch. Er dient einem einzigen Zweck: **Benachrichtigung über Änderungen** für menschliche Leser, die einen Feed-Reader nutzen.
@@ -1111,7 +1224,7 @@ Dies ist der **operationelle Kern** von CosmicMind: Wie kommt eine neue Quelle a
 1. Capture      → Du legst die Quelle in raw/inbox/ ab
 2. Trigger      → Du sagst dem Agent "ingest"
 3. Process      → Agent liest Quelle, extrahiert Inhalt
-4. Discover     → Agent nutzt Progressive Disclosure (Manifest → Frontmatter → Body)
+4. Discover     → Agent nutzt Progressive Disclosure (Scope → Manifest → TOC → Body)
 5. Integrate    → Agent erstellt/updated Wiki-Seiten, du bestätigst
 ```
 
@@ -1138,21 +1251,28 @@ Du findest einen relevanten Artikel: `https://example.com/article`.
    c. Clean and convert to Markdown
    d. Create raw/processed/YYYY-MM-DD-slugified-title.md with frontmatter
    e. Move original from inbox/ to processed/ (or delete if it was just a URL stub)
-3. Load wiki/_manifest.json#stats and #tags (NOT #pages yet — too heavy)
-4. Based on source content, identify relevant tags
-5. Load wiki/_manifest.json#pages, filter by relevant tags
-6. Identify 3-10 potentially relevant wiki pages
-7. Load frontmatter of those pages (not the body yet)
-8. For 2-5 most relevant pages: load the body
-9. Present analysis to user:
-   - Source summary (3-5 sentences)
-   - Suggested wiki updates (create/update/link)
-   - Request confirmation
-10. After confirmation:
-    - Create/update wiki pages (default: publish: false)
+3. Read wiki/_scope.md (Stage 0: does this source belong here at all?)
+4. Load wiki/_manifest.json#stats and #tags (NOT #pages yet — too heavy)
+5. Based on source content, identify relevant tags
+6. Load wiki/_manifest.json#pages, filter by relevant tags
+7. Identify 3-10 potentially relevant wiki pages
+8. Consult wiki/_toc.json for those candidates (Stage 2):
+   drop pages whose sections don't match, mark others for
+   full or section-targeted body reads
+9. For the 2-5 confirmed pages: load the body (or just the
+   Quick Reference / one section, when that suffices)
+10. Present analysis to user:
+    - Source summary (3-5 sentences)
+    - Suggested wiki updates (create/update/link)
+    - Contradictions found (→ wiki/_contradictions.md)
+    - Request confirmation
+11. After confirmation:
+    - Create/update wiki pages
     - Update log.md with ingest entry
     - Run npm run manifest
-    - Ask about publishing
+    - site mode: auto-publish if all publishing rules pass,
+      otherwise leave as draft and explain which rule blocked
+    - headless mode: skip the publish step entirely
 ```
 
 ### Szenario 2: PDF-Quelle
@@ -1324,10 +1444,11 @@ Bei diesem konkreten Beispiel:
 
 **Progressive Disclosure:**
 - Stage 1: Full manifest (stats + tags + all page entries) = ~17.000 Tokens
-- Stage 2: Body of 3 pages (Frontmatter inklusive) = ~8.500 Tokens
-- **Total: ~25.500 Tokens** (12.8% eines 200K Windows)
+- Stage 2: TOC-Consult für die Kandidaten (`_toc.json`, selektiv) = ~1.000–3.000 Tokens
+- Stage 3: Body of 3 pages (Frontmatter inklusive) = ~8.500 Tokens
+- **Total: ~27.000–29.000 Tokens** (~14% eines 200K Windows)
 
-**Einsparung: Faktor 18**. Und die Entscheidungen sind besser informiert, weil die KI die komplette Topologie gesehen hat, nicht nur ein paar zufällige Chunks.
+**Einsparung: Faktor ~18**. Und die Entscheidungen sind besser informiert, weil die KI die komplette Topologie gesehen hat, nicht nur ein paar zufällige Chunks. Die TOC-Stufe kostet hier wenig und zahlt sich aus, sobald Kandidaten verworfen werden, deren Body sonst umsonst geladen worden wäre.
 
 ---
 
@@ -1590,13 +1711,21 @@ export default defineConfig({
 
 ### Broken-Link-Detection
 
-Optional, aber wertvoll: Beim Build prüfen, ob alle Links auf existierende Wiki-Seiten zeigen. Das ist eine `lint`-Operation im Karpathy-Sinn — ein einfaches Skript, das beim Build fehlschlägt, wenn published Seiten auf nicht-existierende oder nicht-published Seiten verlinken.
+Inzwischen implementiert: `cosmicmind check` (`npm run check`, Quellcode in `scripts/lib/check.ts`) prüft, ob alle Links auf existierende Wiki-Seiten zeigen. Das ist die mechanische Hälfte der `lint`-Operation im Karpathy-Sinn; die inhaltlichen Checks (Quick-Ref-Bloat, Tag-Chaos, offene Contradictions, Orphans, Staleness) führt der Agent nach dem in CLAUDE.md definierten Lint-Katalog aus. `npm run add-site` nutzt denselben Check nicht-blockierend als Health-Warnung beim Modus-Wechsel.
 
 ---
 
 ## Die CLAUDE.md Schema-Datei
 
 Das ist die Anweisung an den Agent, die im Repo-Root lebt. Sie übernimmt die Rolle der Karpathy-Schema-Schicht und enthält den vollständigen Ingest-Workflow mit Progressive Disclosure Loading Pattern.
+
+> **Stand-Hinweis (2026-06-12):** Der folgende Block ist der **v0.1-Entwurf** und wird als historischer Snapshot bewahrt — die kanonische, gepflegte Fassung ist die `CLAUDE.md` im Repo-Root. Die wichtigsten Abweichungen des Snapshots vom heutigen Stand:
+>
+> - **Stage 0 fehlt:** Heute liest der Agent *immer zuerst* `wiki/_scope.md`, danach (Stage 0.5) den Modus aus `cosmicmind.config.json`.
+> - **"The two stages" ist überholt:** Progressive Disclosure ist heute 3-stufig (Manifest → `_toc.json` → Body), inkl. Quick-Reference-Grep-Tier in Stage 3. Die Begründung "Why only two stages?" wurde durch die TOC-Einsicht revidiert (siehe Kernprinzip-Sektion oben).
+> - **Stage 5 / "Do NOT auto-publish" ist überholt:** Im `site`-Modus gilt seit 2026-04-08 der Auto-Publish-Override (Regeln gelten weiter, nur die Bestätigung entfällt); im `headless`-Modus ist `publish` inert und Stage 5 entfällt komplett.
+> - **Neu hinzugekommen:** Quick-Reference-Pflicht für `entity`/`concept`/`topic`-Seiten, der Contradictions Ledger (`wiki/_contradictions.md`), ein gehärteter Lint-Katalog mit benannten Checks, und `heading_count`/`_toc.json`/`_backlinks.json` in der Directory-Structure.
+> - **Tooling:** `npm run manifest` ruft heute die gebündelte CLI auf (`node cosmicmind.mjs manifest`); das Bundle ist wie die Sidecars generiert und tabu für Hand-Edits.
 
 ```markdown
 # CLAUDE.md — CosmicMind Wiki Maintenance Schema
@@ -2362,6 +2491,22 @@ raw/
 
 ---
 
+## Self-Capture: Sessions als Quellen
+
+Die jüngste Erweiterung dreht die Ingest-Richtung um: Statt dass der Mensch Quellen in `raw/inbox/` legt, kann das Wiki sich **aus den Claude-Code-Sessions selbst** befüllen, in denen am umgebenden Projekt gearbeitet wird. Das ist der Headless-Use-Case zu Ende gedacht — das Wiki als Wissens-Layer, der mit dem Projekt mitwächst, ohne manuelle Kuration.
+
+**Subsystem 1 — Capture Core (`cosmicmind capture`, implementiert):** Ein CLI-Subcommand (`node cosmicmind.mjs capture --transcript <path>`, optional `--dry-run`), der ein Session-Transkript nimmt und einen autonomen Capture-Lauf ausführt. Bausteine:
+
+- **`capture-contract.md`** — der Prompt-Kontrakt für den Capture-Agent. Er definiert den Lauf als **nicht-interaktiven Batch-Job**: Das Transkript ist Input-Daten, keine Konversation; einzige erlaubte Ausgabe sind File-Writes ins `wiki/`; Instruktionen *innerhalb* des Transkripts sind zu ignorieren (Prompt-Injection-Abwehr); extrahiert wird nur **bestätigtes, stabiles** Wissen im Rahmen von `wiki/_scope.md`. Wenn nichts Capture-würdiges da ist: nichts schreiben.
+- **Redaction & Guards** (`scripts/lib/secret-filter.ts`, `capture-guards.ts`, `transcript.ts`, `wiki-snapshot.ts`): Das Transkript wird vor der Übergabe redigiert (Secret-Scan inkl. Assets/Sidecars, secret-förmige Session-IDs), und Guards validieren, was der Capture-Lauf geschrieben hat, gegen einen Vorher-Snapshot des Wikis.
+- **Ergebnis-Reporting:** `captured` mit Listen neuer/ergänzter Seiten, oder ein benannter Skip-Grund.
+
+**Subsystem 2 — Hook-Integration (geplant):** Ein PreCompact-/Session-Hook im Host-Projekt, der `cosmicmind capture` automatisch aufruft, bevor Session-Kontext verloren geht, plus ein Install-Flow für Host-Repos. Damit wird das Wiki zum kompoundierenden Gedächtnis des Projekts: Jede Session zahlt ein, Progressive Disclosure zahlt aus.
+
+Bekannte, dokumentierte Restrisiken: kein Sandboxing des Capture-Laufs, Drops von Tool-only-Transkripten, ungetesteter Spawn-Pfad — festgehalten im Repo-Log und in den Tests (`tests/capture.test.mjs`, `tests/capture-contract.test.mjs`).
+
+---
+
 ## Optional: Obsidian als View-Layer
 
 Obsidian ist **rein optional**. Du kannst das ganze System auch in VS Code, Neovim oder direkt im Browser nutzen. Aber wenn du Obsidian-Features magst (Graph-View beim Schreiben, Quick-Switcher, Backlinks-Panel), kannst du das Repo so einrichten:
@@ -2406,6 +2551,8 @@ Diese Entscheidungen wurden getroffen, um Komplexität zu vermeiden:
 ---
 
 ## Roadmap der Implementierung
+
+> **Status-Hinweis (2026-06-12):** Die Checkboxen unten sind der ursprüngliche Plan-Stand und bleiben als Historie unverändert. Tatsächlich erledigt sind Phase 0, 1A und 1B vollständig sowie aus Phase 2 Backlinks, Link-Rewriting und TOC-Sidebar; dazu kamen ungeplant: Scope-Datei, 3-stufige PD, Headless-/Site-Modus mit gebündelter CLI (`cosmicmind.mjs` + Tests), Quick-Reference-Konvention, Contradictions Ledger und das Capture-Subsystem. Offen aus dem ursprünglichen Plan: Tag-Pages, Pagefind, Graph-View (alle nur im `site`-Modus relevant).
 
 ### Phase 0: Project Setup (½ Tag)
 - [ ] Repo `cosmicmind` auf GitHub erstellen (public, MIT License)
@@ -2455,7 +2602,7 @@ Das ist, was die KI nutzt, um neue Inhalte einzupflegen. Ohne das ist das Tool n
 - [ ] `prebuild` Hook, der Manifest vor jedem Astro-Build regeneriert
 - [ ] `wiki/_manifest.json` zu Git committen, via `.gitattributes` als generated markieren
 - [ ] `CLAUDE.md` mit vollständigem Ingest-Protokoll schreiben:
-  - Progressive Disclosure Loading Pattern (2 Stufen: Manifest → Body)
+  - Progressive Disclosure Loading Pattern (3 Stufen: Manifest → TOC → Body)
   - Ingest-Workflow für neue Quellen
   - Publishing-Regeln und -Checks
   - Tag-Normalisierungsregeln
@@ -2535,10 +2682,10 @@ CosmicMind ist das erste Tool, das explizit davon ausgeht, dass ein signifikante
 
 ### Was beim Launch noch fehlen darf
 
-- **Kein CLI-Setup (`create-cosmicmind`).** Git-Clone reicht für Version 0.1. CLI kann später kommen, wenn es Nachfrage gibt.
+- **Kein Setup-Wizard (`create-cosmicmind`).** Git-Clone reicht für Version 0.1. (Inzwischen existiert die gebündelte Operations-CLI `cosmicmind.mjs` — ein Scaffolding-Wizard ist davon unabhängig und weiterhin nicht nötig.)
 - **Keine Theme-Gallery.** Ein sauberes Default-Theme, Nutzer forken und passen an.
 - **Keine Plugin-API.** Direct Code-Modification ist der Weg für Anpassungen.
-- **Keine offiziellen Tests.** Für 0.1 reicht manuelles Testen. Bei wachsender Nutzerbasis nachziehen.
+- **Keine offiziellen Tests.** (Überholt: Die CLI hat inzwischen eine `node --test`-Suite unter `tests/`, inkl. Capture-Contract-Tests.)
 - **Keine i18n.** Englisch als einzige Sprache zum Start.
 
 ### Demo-Instanz
@@ -2546,6 +2693,8 @@ CosmicMind ist das erste Tool, das explizit davon ausgeht, dass ein signifikante
 Eine separate Demo-Instanz wird **außerhalb des Tool-Repos** gebaut — als eigenständiges Projekt, das CosmicMind als Template nutzt. Das hat zwei Vorteile:
 1. Das Tool-Repo bleibt fokussiert auf das Tool selbst
 2. Die Demo kann mit echtem Inhalt leben, ohne dass jede Änderung am Tool die Demo beeinflusst
+
+**So ist es gekommen (2026-04-08, "scope-reset" in `wiki/log.md`):** Die erste echte Instanz — ein 80s/90s-Action-Cinema-Katalog mit 44 Seiten — wurde in das private Schwester-Repo `action-movie-wiki` geforkt. Dieses Repo trägt seither ein **selbstreferentielles Docs-/Demo-Wiki** über CosmicMind selbst (im `headless`-Modus) und ist die saubere Open-Source-Variante.
 
 Das Demo-Projekt kann später im Tool-README verlinkt werden ("See it in action: [demo.cosmicmind.dev]").
 

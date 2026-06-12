@@ -7,7 +7,13 @@ import { parseTranscript, renderTranscript } from './transcript.ts';
 import { snapshot, diffSnapshots, restore, type IgnoreFn } from './wiki-snapshot.ts';
 import { collectPages, buildSidecars, writeSidecars } from './manifest.ts';
 import { check } from './check.ts';
-import { SENTINEL, sessionIdFromPath, aboveSentinelUnchanged, stampProvenance } from './capture-guards.ts';
+import {
+  SENTINEL,
+  sessionIdFromPath,
+  aboveSentinelUnchanged,
+  stampProvenance,
+  ensureMinimalFrontmatter,
+} from './capture-guards.ts';
 
 export type RunAgent = (args: {
   contract: string;
@@ -24,33 +30,31 @@ export type CaptureOptions = {
 };
 
 export type CaptureResult = {
-  status: 'captured' | 'nothing' | 'skipped' | 'aborted';
+  status: 'captured' | 'nothing' | 'skipped';
   reason?: string;
   created: string[];
   appended: string[];
-  guard?: 'containment' | 'sentinel' | 'secret' | 'provenance';
+  /**
+   * Non-fatal things that were handled best-effort during the run: secrets
+   * redacted in a page, a page reverted to protect human prose, frontmatter
+   * synthesised, stray out-of-wiki writes cleaned up, the agent erroring.
+   */
+  warnings: string[];
 };
 
-// Containment: prune the unit's big/irrelevant trees; everything else
-// outside wiki/ (e.g. raw/, root files) must stay untouched by the agent.
-const OUTSIDE_PRUNE = new Set(['wiki', 'site', 'node_modules', '.git']);
-const outsideIgnore: IgnoreFn = (rel) => OUTSIDE_PRUNE.has(rel.split('/')[0]);
+// Containment: the agent should only write inside the wiki. The wiki dir is
+// checked separately, so prune it (and big/irrelevant trees) from the
+// "outside" snapshot. Derived from config so a renamed wiki path (e.g.
+// "knowledge") works exactly like the default "wiki".
+function makeOutsideIgnore(config: CosmicConfig): IgnoreFn {
+  const prune = new Set([config.paths.wiki, 'site', 'node_modules', '.git']);
+  return (rel) => prune.has(rel.split('/')[0]);
+}
 
-export const DEFAULT_CONTRACT = `You are an autonomous CosmicMind capture agent.
-Input: a REDACTED session transcript. Extract only CONFIRMED, STABLE project
-knowledge that belongs in this wiki per wiki/_scope.md.
-- First read wiki/_scope.md and wiki/_manifest.json (dedup against existing pages).
-- Capture ONLY: architecture decisions, conventions, the WHY behind decisions,
-  confirmed domain facts, stable gotchas.
-- NEVER capture: secrets, credentials, PII, speculation, half-formed/unresolved
-  ideas, transient chatter, anything out of scope. When in doubt, do not capture.
-- New knowledge: create a new .md page under the right type folder, with
-  frontmatter including title and type. Do NOT set captured/* fields — the tool
-  stamps them.
-- Existing page: append ONLY below a line containing exactly:
-  ${SENTINEL}
-  Never modify anything above that marker.
-- Write ONLY inside the wiki/ directory.`;
+// The fallback contract is generated from capture-contract.md at build time
+// (npm run build:cli) so the file and the in-code default can never drift.
+import { DEFAULT_CONTRACT } from './capture-contract-default.ts';
+export { DEFAULT_CONTRACT };
 
 async function loadContract(config: CosmicConfig): Promise<string> {
   try {
@@ -60,19 +64,28 @@ async function loadContract(config: CosmicConfig): Promise<string> {
   }
 }
 
-const AGENT_TIMEOUT_MS = 5 * 60 * 1000;
+const AGENT_TIMEOUT_MS = 15 * 60 * 1000;
 
 const defaultRunAgent: RunAgent = ({ contract, transcript, wikiDir, env }) =>
   new Promise<void>((resolve, reject) => {
     const prompt = `${contract}\n\n# Session transcript (redacted)\n\n${transcript}`;
     const ac = new AbortController();
     const timer = setTimeout(() => ac.abort(), AGENT_TIMEOUT_MS);
-    const child = spawn('claude', ['-p'], {
-      cwd: join(wikiDir, '..'),
-      env: { ...process.env, ...env },
-      stdio: ['pipe', 'inherit', 'inherit'],
-      signal: ac.signal,
-    });
+    // -p: headless. --permission-mode acceptEdits: let the agent write pages
+    // without interactive prompts (the secret/sentinel handling below is the
+    // safety net). --strict-mcp-config + empty config: do NOT boot the host
+    // project's MCP servers — the agent only needs to write files, and booting
+    // a fleet of servers wastes startup time and context.
+    const child = spawn(
+      'claude',
+      ['-p', '--permission-mode', 'acceptEdits', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}'],
+      {
+        cwd: join(wikiDir, '..'),
+        env: { ...process.env, ...env },
+        stdio: ['pipe', 'inherit', 'inherit'],
+        signal: ac.signal,
+      },
+    );
     child.on('error', (err) => { clearTimeout(timer); reject(err); });
     child.on('close', (code) => { clearTimeout(timer); code === 0 ? resolve() : reject(new Error(`claude exited ${code}`)); });
     child.stdin.end(prompt);
@@ -82,11 +95,33 @@ async function appendLog(config: CosmicConfig, entry: string): Promise<void> {
   await appendFile(join(config.wikiDir, 'log.md'), `\n${entry}\n`);
 }
 
+/** Redact any secrets found in a page in place; record a warning if it did. */
+function redactInPlace(text: string, rel: string, warnings: string[]): string {
+  const hits = scan(text);
+  if (hits.length === 0) return text;
+  const kinds = [...new Set(hits.map((h) => h.name))].join(', ');
+  warnings.push(`redacted secret(s) in ${rel}: ${kinds}`);
+  return redact(text).text;
+}
+
+/**
+ * Capture knowledge from a transcript into the wiki — best-effort.
+ *
+ * Philosophy: a small problem must never throw away good work. The ONLY hard
+ * rule is that secrets must not land in the wiki — and even then we redact the
+ * offending value in place rather than discarding the page. Everything else is
+ * handled non-destructively and reported via `warnings`:
+ *   - writes outside wiki/    -> cleaned up, wiki kept
+ *   - human prose changed     -> just that page reverted, others kept
+ *   - missing frontmatter     -> synthesised from path, page kept
+ *   - macOS cruft (.DS_Store) -> ignored by the snapshot walker
+ */
 export async function capture(config: CosmicConfig, opts: CaptureOptions): Promise<CaptureResult> {
   const now = opts.now ?? (() => new Date().toISOString());
   let sessionId = sessionIdFromPath(opts.transcriptPath);
   if (scan(sessionId).length > 0) sessionId = 'redacted-session';
-  const empty = { created: [] as string[], appended: [] as string[] };
+  const warnings: string[] = [];
+  const empty = { created: [] as string[], appended: [] as string[], warnings };
 
   let raw: string;
   try {
@@ -100,71 +135,88 @@ export async function capture(config: CosmicConfig, opts: CaptureOptions): Promi
   const { text: redacted } = redact(renderTranscript(turns));
   if (opts.dryRun) return { status: 'nothing', reason: 'dry-run', ...empty };
 
+  const outsideIgnore = makeOutsideIgnore(config);
   const before = await snapshot(config.wikiDir);
   const outsideBefore = await snapshot(config.configDir, outsideIgnore);
 
   const runAgent = opts.runAgent ?? defaultRunAgent;
+  let agentError: string | null = null;
   try {
     await runAgent({ contract: await loadContract(config), transcript: redacted, wikiDir: config.wikiDir, env: { COSMICMIND_CAPTURE: '1' } });
   } catch (err) {
-    await restore(before, config.wikiDir);
-    return { status: 'skipped', reason: `agent failed: ${err instanceof Error ? err.message : String(err)}`, ...empty };
+    // Non-fatal: keep whatever the agent managed to write before failing.
+    agentError = err instanceof Error ? err.message : String(err);
+    warnings.push(`agent error (kept whatever was written): ${agentError}`);
   }
 
-  // Guard 0: containment.
+  // Containment (non-fatal): clean up any stray writes OUTSIDE the wiki — this
+  // also removes any secret that landed there — and warn. The wiki is NEVER
+  // rolled back over this.
   const outsideDiff = diffSnapshots(outsideBefore, await snapshot(config.configDir, outsideIgnore));
-  if (outsideDiff.created.length || outsideDiff.modified.length) {
+  const stray = [...outsideDiff.created, ...outsideDiff.modified];
+  if (stray.length) {
     await restore(outsideBefore, config.configDir, outsideIgnore);
-    await restore(before, config.wikiDir);
-    return abort('containment', `wrote outside wiki/: ${[...outsideDiff.created, ...outsideDiff.modified].join(', ')}`);
+    warnings.push(`cleaned up writes outside wiki/: ${stray.join(', ')}`);
   }
 
   const d = diffSnapshots(before, await snapshot(config.wikiDir));
-  if (d.created.length === 0 && d.modified.length === 0) return { status: 'nothing', ...empty };
-
-  // Guard 1: human-content protection on modified pages.
-  for (const rel of d.modified) {
-    const after = await readFile(join(config.wikiDir, rel), 'utf-8');
-    if (!aboveSentinelUnchanged(before.get(rel)!, after)) {
-      await restore(before, config.wikiDir);
-      return abort('sentinel', `human content modified in ${rel}`);
-    }
+  if (d.created.length === 0 && d.modified.length === 0) {
+    return agentError
+      ? { status: 'skipped', reason: `agent failed: ${agentError}`, ...empty }
+      : { status: 'nothing', ...empty };
   }
 
-  // Guard 2: secret re-scan on every changed file.
-  for (const rel of [...d.created, ...d.modified]) {
-    const content = await readFile(join(config.wikiDir, rel), 'utf-8');
-    if (scan(content).length > 0) {
-      await restore(before, config.wikiDir);
-      return abort('secret', `secret detected in ${rel}`);
-    }
-  }
-
-  // Guard 3: provenance stamp on new pages.
+  const created: string[] = [];
+  const appended: string[] = [];
   const capturedAt = now();
+
+  // Modified existing pages: protect human prose (revert just that page),
+  // otherwise redact any secret in the appended part and keep.
+  for (const rel of d.modified) {
+    const file = join(config.wikiDir, rel);
+    const after = await readFile(file, 'utf-8');
+    if (!aboveSentinelUnchanged(before.get(rel)!, after)) {
+      await writeFile(file, before.get(rel)!);
+      warnings.push(`reverted ${rel}: agent changed human content above the ${SENTINEL} marker`);
+      continue;
+    }
+    const cleaned = redactInPlace(after, rel, warnings);
+    if (cleaned !== after) await writeFile(file, cleaned);
+    appended.push(rel);
+  }
+
+  // New pages: redact secrets, ensure frontmatter, stamp provenance, keep.
   for (const rel of d.created) {
     const file = join(config.wikiDir, rel);
-    const stamped = stampProvenance(await readFile(file, 'utf-8'), capturedAt, sessionId);
-    if (stamped === null) {
-      await restore(before, config.wikiDir);
-      return abort('provenance', `new page ${rel} lacks required frontmatter`);
+    let content = redactInPlace(await readFile(file, 'utf-8'), rel, warnings);
+    if (rel.endsWith('.md')) {
+      let stamped = stampProvenance(content, capturedAt, sessionId);
+      if (stamped === null) {
+        content = ensureMinimalFrontmatter(content, rel);
+        warnings.push(`added minimal frontmatter to ${rel}`);
+        stamped = stampProvenance(content, capturedAt, sessionId);
+      }
+      content = stamped ?? content;
     }
-    await writeFile(file, stamped);
+    await writeFile(file, content);
+    created.push(rel);
   }
 
-  // Success: regenerate sidecars, run a non-blocking check, append the log.
+  if (created.length === 0 && appended.length === 0) {
+    // Everything the agent did was reverted (e.g. only a sentinel violation).
+    return { status: 'nothing', created, appended, warnings };
+  }
+
+  // Regenerate sidecars, run a non-blocking check, append the log.
   await writeSidecars(config, buildSidecars(await collectPages(config), config));
   const report = await check(config);
   const checkLine = report.warnings.length ? report.warnings.join('; ') : '0 issues';
   await appendLog(config,
     `## [${capturedAt.slice(0, 10)}] capture | session ${sessionId}\n` +
-    (d.created.length ? `- New: ${d.created.join(', ')}\n` : '') +
-    (d.modified.length ? `- Appended: ${d.modified.join(', ')}\n` : '') +
+    (created.length ? `- New: ${created.join(', ')}\n` : '') +
+    (appended.length ? `- Appended: ${appended.join(', ')}\n` : '') +
+    (warnings.length ? `- Warnings: ${warnings.length}\n` : '') +
     `- check: ${checkLine}`);
 
-  return { status: 'captured', created: d.created, appended: d.modified };
-
-  function abort(guard: CaptureResult['guard'], reason: string): CaptureResult {
-    return { status: 'aborted', guard, reason, ...empty };
-  }
+  return { status: 'captured', created, appended, warnings };
 }

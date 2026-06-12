@@ -7,6 +7,7 @@ export type IgnoreFn = (relPath: string, isDir: boolean) => boolean;
 
 async function walk(dir: string, base: string, ignore: IgnoreFn | undefined, out: string[]): Promise<void> {
   for (const e of await readdir(dir, { withFileTypes: true })) {
+    if (e.name === '.DS_Store' || e.name.startsWith('._')) continue; // macOS cruft, never content
     const full = join(dir, e.name);
     const rel = relative(base, full).replace(/\\/g, '/');
     if (ignore?.(rel, e.isDirectory())) continue; // prune dirs, skip files

@@ -41,6 +41,7 @@ test('clean run: new page stamped, existing page appended, manifest + log writte
   assert.equal(result.status, 'captured');
   assert.deepEqual(result.created, ['concepts/decision-x.md']);
   assert.deepEqual(result.appended, ['concepts/existing.md']);
+  assert.deepEqual(result.warnings, []);
   const created = readFileSync(join(root, 'wiki', 'concepts', 'decision-x.md'), 'utf-8');
   assert.match(created, /captured: auto/);
   assert.match(created, /captured_from: sess1/);
@@ -58,7 +59,7 @@ test('the transcript is redacted before the agent sees it', async () => {
   assert.match(seen, /\[REDACTED:aws-access-key\]/);
 });
 
-test('Guard 2 (secret in output) aborts and rolls back', async () => {
+test('best-effort: a secret in a new page is redacted in place, page is kept', async () => {
   const root = makeUnit();
   const cfg = loadConfig(root);
   const runAgent = async ({ wikiDir }) => {
@@ -66,12 +67,15 @@ test('Guard 2 (secret in output) aborts and rolls back', async () => {
       '---\ntitle: "Leak"\ntype: concept\n---\n\nkey AKIAIOSFODNN7EXAMPLE');
   };
   const result = await capture(cfg, opts(root, runAgent));
-  assert.equal(result.status, 'aborted');
-  assert.equal(result.guard, 'secret');
-  assert.ok(!existsSync(join(root, 'wiki', 'concepts', 'leak.md')));
+  assert.equal(result.status, 'captured');
+  assert.deepEqual(result.created, ['concepts/leak.md']);
+  const page = readFileSync(join(root, 'wiki', 'concepts', 'leak.md'), 'utf-8');
+  assert.doesNotMatch(page, /AKIAIOSFODNN7EXAMPLE/);
+  assert.match(page, /\[REDACTED:aws-access-key\]/);
+  assert.ok(result.warnings.some((w) => /redacted secret/.test(w)));
 });
 
-test('Guard 1 (editing human prose above the sentinel) aborts and restores', async () => {
+test('best-effort: editing human prose above the sentinel reverts just that page', async () => {
   const root = makeUnit();
   const cfg = loadConfig(root);
   const runAgent = async ({ wikiDir }) => {
@@ -79,13 +83,32 @@ test('Guard 1 (editing human prose above the sentinel) aborts and restores', asy
       '---\ntitle: "Existing"\ntype: concept\n---\n\nREWRITTEN prose.');
   };
   const result = await capture(cfg, opts(root, runAgent));
-  assert.equal(result.status, 'aborted');
-  assert.equal(result.guard, 'sentinel');
+  // Nothing else was written, so after the revert there is nothing to capture.
+  assert.equal(result.status, 'nothing');
   assert.equal(readFileSync(join(root, 'wiki', 'concepts', 'existing.md'), 'utf-8'),
     '---\ntitle: "Existing"\ntype: concept\n---\n\nHuman prose.');
+  assert.ok(result.warnings.some((w) => /reverted .*existing\.md/.test(w)));
 });
 
-test('Guard 0 (writing outside wiki/) aborts, removes stray, leaves wiki untouched', async () => {
+test('best-effort: a sentinel violation reverts only that page, other good pages are kept', async () => {
+  const root = makeUnit();
+  const cfg = loadConfig(root);
+  const runAgent = async ({ wikiDir }) => {
+    writeFileSync(join(wikiDir, 'concepts', 'existing.md'),
+      '---\ntitle: "Existing"\ntype: concept\n---\n\nREWRITTEN prose.');
+    writeFileSync(join(wikiDir, 'concepts', 'good.md'),
+      '---\ntitle: "Good"\ntype: concept\n---\n\nA clean new page.');
+  };
+  const result = await capture(cfg, opts(root, runAgent));
+  assert.equal(result.status, 'captured');
+  assert.deepEqual(result.created, ['concepts/good.md']);
+  assert.deepEqual(result.appended, []);
+  assert.equal(readFileSync(join(root, 'wiki', 'concepts', 'existing.md'), 'utf-8'),
+    '---\ntitle: "Existing"\ntype: concept\n---\n\nHuman prose.');
+  assert.ok(existsSync(join(root, 'wiki', 'concepts', 'good.md')));
+});
+
+test('best-effort: writes outside wiki/ are cleaned up, wiki pages are kept', async () => {
   const root = makeUnit();
   const cfg = loadConfig(root);
   const runAgent = async ({ wikiDir }) => {
@@ -93,31 +116,51 @@ test('Guard 0 (writing outside wiki/) aborts, removes stray, leaves wiki untouch
     writeFileSync(join(wikiDir, 'concepts', 'ok.md'), '---\ntitle: "Ok"\ntype: concept\n---\nbody');
   };
   const result = await capture(cfg, opts(root, runAgent));
-  assert.equal(result.status, 'aborted');
-  assert.equal(result.guard, 'containment');
-  assert.ok(!existsSync(join(root, 'raw', 'stray.md')));
-  assert.ok(!existsSync(join(root, 'wiki', 'concepts', 'ok.md')));
+  assert.equal(result.status, 'captured');
+  assert.deepEqual(result.created, ['concepts/ok.md']);
+  assert.ok(!existsSync(join(root, 'raw', 'stray.md')), 'stray outside file was cleaned up');
+  assert.ok(existsSync(join(root, 'wiki', 'concepts', 'ok.md')), 'wiki page was kept');
+  assert.ok(result.warnings.some((w) => /cleaned up writes outside/.test(w)));
 });
 
-test('Guard 3 (new page missing frontmatter) aborts', async () => {
+test('best-effort: a new page missing frontmatter gets minimal frontmatter and is kept', async () => {
   const root = makeUnit();
   const cfg = loadConfig(root);
   const runAgent = async ({ wikiDir }) => {
-    writeFileSync(join(wikiDir, 'concepts', 'bad.md'), 'no frontmatter here');
+    writeFileSync(join(wikiDir, 'concepts', 'bad-page.md'), 'no frontmatter here, just a body');
   };
   const result = await capture(cfg, opts(root, runAgent));
-  assert.equal(result.status, 'aborted');
-  assert.equal(result.guard, 'provenance');
-  assert.ok(!existsSync(join(root, 'wiki', 'concepts', 'bad.md')));
+  assert.equal(result.status, 'captured');
+  assert.deepEqual(result.created, ['concepts/bad-page.md']);
+  const page = readFileSync(join(root, 'wiki', 'concepts', 'bad-page.md'), 'utf-8');
+  assert.match(page, /title: "Bad Page"/);
+  assert.match(page, /type: concept/);
+  assert.match(page, /captured: auto/);
+  assert.match(page, /no frontmatter here, just a body/);
+  assert.ok(result.warnings.some((w) => /added minimal frontmatter/.test(w)));
 });
 
-test('agent failure is non-fatal and leaves wiki untouched', async () => {
+test('agent failure with no writes is non-fatal and leaves wiki untouched', async () => {
   const root = makeUnit();
   const cfg = loadConfig(root);
   const runAgent = async () => { throw new Error('boom'); };
   const result = await capture(cfg, opts(root, runAgent));
   assert.equal(result.status, 'skipped');
+  assert.match(result.reason ?? '', /boom/);
   assert.match(readFileSync(join(root, 'wiki', 'concepts', 'existing.md'), 'utf-8'), /Human prose\./);
+});
+
+test('agent failure after writing a page keeps that page (partial capture)', async () => {
+  const root = makeUnit();
+  const cfg = loadConfig(root);
+  const runAgent = async ({ wikiDir }) => {
+    writeFileSync(join(wikiDir, 'concepts', 'partial.md'), '---\ntitle: "Partial"\ntype: concept\n---\nbody');
+    throw new Error('timed out');
+  };
+  const result = await capture(cfg, opts(root, runAgent));
+  assert.equal(result.status, 'captured');
+  assert.deepEqual(result.created, ['concepts/partial.md']);
+  assert.ok(result.warnings.some((w) => /agent error/.test(w)));
 });
 
 test('agent writes nothing -> status nothing', async () => {
@@ -137,7 +180,7 @@ test('dry-run does not invoke the agent and writes nothing', async () => {
   assert.ok(!existsSync(join(root, 'wiki', '_manifest.json')));
 });
 
-test('Guard 2 catches a secret written into wiki/assets/ and rolls back', async () => {
+test('best-effort: a secret written into wiki/assets/ is redacted in place', async () => {
   const root = makeUnit();
   const cfg = loadConfig(root);
   const runAgent = async ({ wikiDir }) => {
@@ -145,9 +188,23 @@ test('Guard 2 catches a secret written into wiki/assets/ and rolls back', async 
     writeFileSync(join(wikiDir, 'assets', 'leak.txt'), 'AKIAIOSFODNN7EXAMPLE');
   };
   const result = await capture(cfg, opts(root, runAgent));
-  assert.equal(result.status, 'aborted');
-  assert.equal(result.guard, 'secret');
-  assert.ok(!existsSync(join(root, 'wiki', 'assets', 'leak.txt')));
+  assert.equal(result.status, 'captured');
+  const content = readFileSync(join(root, 'wiki', 'assets', 'leak.txt'), 'utf-8');
+  assert.doesNotMatch(content, /AKIAIOSFODNN7EXAMPLE/);
+  assert.match(content, /\[REDACTED:aws-access-key\]/);
+  assert.ok(result.warnings.some((w) => /redacted secret/.test(w)));
+});
+
+test('macOS cruft (.DS_Store) in the wiki does not trip capture', async () => {
+  const root = makeUnit();
+  const cfg = loadConfig(root);
+  const runAgent = async ({ wikiDir }) => {
+    writeFileSync(join(wikiDir, '.DS_Store'), '  bud1cruft');
+    writeFileSync(join(wikiDir, 'concepts', 'real.md'), '---\ntitle: "Real"\ntype: concept\n---\nbody');
+  };
+  const result = await capture(cfg, opts(root, runAgent));
+  assert.equal(result.status, 'captured');
+  assert.deepEqual(result.created, ['concepts/real.md']);
 });
 
 test('a secret-shaped transcript filename is not leaked into captured_from', async () => {

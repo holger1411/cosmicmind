@@ -7,7 +7,7 @@
   "license": "MIT",
   "scripts": {
     "build:cli": "node scripts/build-cli.mjs",
-    "verify:bundle": "npm run build:cli && git diff --exit-code -- cosmicmind.mjs",
+    "verify:bundle": "npm run build:cli && git diff --exit-code -- cosmicmind.mjs scripts/lib/capture-contract-default.ts",
     "manifest": "node cosmicmind.mjs manifest",
     "check": "node cosmicmind.mjs check",
     "add-site": "node cosmicmind.mjs add-site",

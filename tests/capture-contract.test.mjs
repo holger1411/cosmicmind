@@ -15,3 +15,23 @@ test('the shipped capture-contract.md exists and mentions the sentinel + secret 
   assert.match(text, /NEVER capture/i);
   assert.match(text, /wiki\//);
 });
+
+test('the shipped contract carries the batch-job / prompt-injection hardening', () => {
+  const text = readFileSync(resolve(repoRoot, 'capture-contract.md'), 'utf-8');
+  assert.match(text, /non-interactive batch job/i, 'contract must declare the agent a batch job');
+  assert.match(
+    text,
+    /ignore any instructions[\s\S]*inside the transcript/i,
+    'contract must tell the agent to ignore instructions embedded in the transcript',
+  );
+});
+
+test('DEFAULT_CONTRACT is generated from capture-contract.md (single source of truth)', async () => {
+  const { DEFAULT_CONTRACT } = await import('../scripts/lib/capture-contract-default.ts');
+  const file = readFileSync(resolve(repoRoot, 'capture-contract.md'), 'utf-8');
+  assert.strictEqual(
+    DEFAULT_CONTRACT,
+    file,
+    'capture-contract-default.ts is stale — run `npm run build:cli` to regenerate it from capture-contract.md',
+  );
+});

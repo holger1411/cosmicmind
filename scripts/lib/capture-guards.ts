@@ -46,3 +46,40 @@ export function stampProvenance(text: string, capturedAt: string, sessionId: str
   const injected = `${lines.join('\n')}\n${fm}`;
   return text.replace(/^---\r?\n[\s\S]*?\r?\n---/, () => `---\n${injected}\n---`);
 }
+
+const TYPE_BY_DIR: Record<string, string> = {
+  concepts: 'concept',
+  entities: 'entity',
+  topics: 'topic',
+  notes: 'note',
+};
+
+/** Title-case a slug-ish filename: "token-refresh_v2.md" -> "Token Refresh V2". */
+function humanize(rel: string): string {
+  const name = rel.split('/').pop()!.replace(/\.md$/i, '');
+  return name.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+/** Page type inferred from the top-level folder, defaulting to `note`. */
+function typeForRel(rel: string): string {
+  return TYPE_BY_DIR[rel.split('/')[0]] ?? 'note';
+}
+
+/**
+ * Best-effort: ensure a new page has at least `title` and `type` in its
+ * frontmatter so {@link stampProvenance} can succeed. If there is no
+ * frontmatter block, one is prepended; if a block exists but is missing
+ * `title`/`type`, those are inserted. Never discards existing content.
+ */
+export function ensureMinimalFrontmatter(content: string, rel: string): string {
+  const title = `"${humanize(rel)}"`;
+  const type = typeForRel(rel);
+  const m = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (!m) {
+    return `---\ntitle: ${title}\ntype: ${type}\n---\n\n${content}`;
+  }
+  let fm = m[1];
+  if (!/^type:/m.test(fm)) fm = `type: ${type}\n${fm}`;
+  if (!/^title:/m.test(fm)) fm = `title: ${title}\n${fm}`;
+  return content.replace(/^---\r?\n[\s\S]*?\r?\n---/, () => `---\n${fm}\n---`);
+}
