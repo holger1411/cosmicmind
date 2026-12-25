@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfig, findConfigPath } from '../scripts/lib/config.ts';
@@ -31,4 +33,15 @@ test('loadConfig defaults missing fields to headless/wiki/raw', () => {
   assert.equal(cfg.paths.wiki, 'wiki');
   assert.equal(cfg.paths.raw, 'raw');
   assert.equal(cfg.site.enabled, false);
+});
+
+test('mode is the only switch; a typo is an error, not silently headless', () => {
+  const root = mkdtempSync(join(tmpdir(), 'cm-config-'));
+  const load = (config) => {
+    writeFileSync(join(root, 'cosmicmind.config.json'), JSON.stringify(config));
+    return loadConfig(root);
+  };
+  assert.equal(load({ mode: 'headless', site: { enabled: true } }).site.enabled, false);
+  assert.equal(load({ mode: 'site' }).site.enabled, true);
+  assert.throws(() => load({ mode: 'sites' }), /mode must be/);
 });

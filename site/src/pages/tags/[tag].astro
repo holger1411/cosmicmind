@@ -1,0 +1,22 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageList from '../../components/PageList.astro';
+import { getTags } from '../../lib/tags';
+
+export async function getStaticPaths() {
+  return (await getTags()).map(({ slug, tag, entries }) => ({ params: { tag: slug }, props: { tag, entries } }));
+}
+
+const { tag, entries } = Astro.props;
+---
+
+<Base title={`Tag: ${tag}`}>
+  <main class="mx-auto max-w-3xl px-6 py-10">
+    <h1 class="text-3xl font-bold mb-2">{tag}</h1>
+    <p class="text-ink-muted mb-8">
+      {entries.length} {entries.length === 1 ? 'page' : 'pages'} ·
+      <a href="/tags/" class="wiki-link">all tags</a>
+    </p>
+    <PageList entries={entries} />
+  </main>
+</Base>

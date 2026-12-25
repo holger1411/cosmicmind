@@ -1,13 +1,13 @@
 {
   "name": "cosmicmind",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "An open-source LLM-maintained wiki compiler, with an optional Astro delivery layer.",
   "license": "MIT",
   "scripts": {
     "build:cli": "node scripts/build-cli.mjs",
-    "verify:bundle": "npm run build:cli && git diff --exit-code -- cosmicmind.mjs scripts/lib/capture-contract-default.ts",
+    "verify:bundle": "npm run build:cli && git diff --exit-code -- cosmicmind.mjs scripts/lib/capture-contract-default.ts scripts/lib/agent-contract-default.ts",
     "manifest": "node cosmicmind.mjs manifest",
     "check": "node cosmicmind.mjs check",
     "add-site": "node cosmicmind.mjs add-site",
@@ -20,10 +20,15 @@
     "prepare": "npm run build:cli"
   },
   "devDependencies": {
-    "esbuild": "^0.24.0",
+    "esbuild": "^0.28.2",
     "github-slugger": "^2.0.0",
-    "gray-matter": "^4.0.3",
-    "tsx": "^4.19.0",
+    "js-yaml": "^4.3.3",
+    "mdast-util-from-markdown": "^2.1.0",
+    "mdast-util-to-string": "^4.0.0",
+    "tsx": "^4.23.16",
     "typescript": "^5.6.0"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

@@ -54,3 +54,8 @@ test('frontmatter is skipped (a heading-like line in frontmatter is ignored)', (
   assert.ok(extractSection(doc, 'real').startsWith('## Real'));
   assert.deepEqual(listSectionSlugs(doc), ['real']);
 });
+
+test('a section ends at a top-level heading and is not cut by nested fences', () => {
+  const doc = '## A\n\n````md\n```\n## Inner\n```\n````\n\nend of A\n\n# Part 2\n\nother';
+  assert.equal(extractSection(doc, 'a'), '## A\n\n````md\n```\n## Inner\n```\n````\n\nend of A\n');
+});

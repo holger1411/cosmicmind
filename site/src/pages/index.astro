@@ -1,9 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
-import { getCollection } from 'astro:content';
-import manifest from '../../../wiki/_manifest.json';
+import { getPublishedPages } from '../lib/pages';
+import manifest from '@wiki/_manifest.json';
 
-const entries = await getCollection('wiki', (e) => e.data.publish === true);
+const entries = await getPublishedPages();
 
 const recent = entries
   .slice()

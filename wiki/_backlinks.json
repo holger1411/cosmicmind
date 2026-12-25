@@ -3,7 +3,7 @@
     {
       "id": "concepts/headless-mode",
       "title": "Headless Mode",
-      "publish": false
+      "publish": true
     },
     {
       "id": "concepts/llm-maintained-wiki",
@@ -20,7 +20,7 @@
     {
       "id": "concepts/headless-mode",
       "title": "Headless Mode",
-      "publish": false
+      "publish": true
     },
     {
       "id": "notes/manifest-schema",
@@ -37,7 +37,7 @@
     {
       "id": "concepts/headless-mode",
       "title": "Headless Mode",
-      "publish": false
+      "publish": true
     },
     {
       "id": "concepts/llm-maintained-wiki",
@@ -99,7 +99,7 @@
     {
       "id": "concepts/headless-mode",
       "title": "Headless Mode",
-      "publish": false
+      "publish": true
     },
     {
       "id": "concepts/progressive-disclosure-for-machines",
@@ -124,6 +124,38 @@
     {
       "id": "notes/ingest-workflow",
       "title": "The Ingest Workflow",
+      "publish": true
+    },
+    {
+      "id": "topics/cosmicmind",
+      "title": "CosmicMind",
+      "publish": true
+    }
+  ],
+  "concepts/session-capture": [
+    {
+      "id": "concepts/headless-mode",
+      "title": "Headless Mode",
+      "publish": true
+    },
+    {
+      "id": "notes/canonization-protocol",
+      "title": "Canonization Protocol (design note for self-capture)",
+      "publish": false
+    },
+    {
+      "id": "notes/claude-md-anatomy",
+      "title": "Anatomy of CLAUDE.md",
+      "publish": true
+    },
+    {
+      "id": "notes/getting-started",
+      "title": "Getting Started with CosmicMind",
+      "publish": true
+    },
+    {
+      "id": "notes/manifest-schema",
+      "title": "Manifest Schema Reference",
       "publish": true
     },
     {
@@ -316,6 +348,11 @@
       "publish": true
     },
     {
+      "id": "concepts/session-capture",
+      "title": "Session Capture",
+      "publish": true
+    },
+    {
       "id": "notes/claude-md-anatomy",
       "title": "Anatomy of CLAUDE.md",
       "publish": true
@@ -328,6 +365,40 @@
     {
       "id": "topics/cosmicmind",
       "title": "CosmicMind",
+      "publish": true
+    }
+  ],
+  "notes/ingest-workflow": [
+    {
+      "id": "concepts/session-capture",
+      "title": "Session Capture",
+      "publish": true
+    },
+    {
+      "id": "entities/claude-code",
+      "title": "Claude Code",
+      "publish": true
+    },
+    {
+      "id": "notes/claude-md-anatomy",
+      "title": "Anatomy of CLAUDE.md",
+      "publish": true
+    },
+    {
+      "id": "notes/getting-started",
+      "title": "Getting Started with CosmicMind",
+      "publish": true
+    },
+    {
+      "id": "topics/cosmicmind",
+      "title": "CosmicMind",
+      "publish": true
+    }
+  ],
+  "notes/canonization-protocol": [
+    {
+      "id": "concepts/session-capture",
+      "title": "Session Capture",
       "publish": true
     }
   ],
@@ -343,27 +414,15 @@
       "publish": true
     }
   ],
-  "notes/ingest-workflow": [
+  "concepts/headless-mode": [
     {
-      "id": "entities/claude-code",
-      "title": "Claude Code",
-      "publish": true
-    },
-    {
-      "id": "notes/claude-md-anatomy",
-      "title": "Anatomy of CLAUDE.md",
+      "id": "notes/getting-started",
+      "title": "Getting Started with CosmicMind",
       "publish": true
     },
     {
       "id": "topics/cosmicmind",
       "title": "CosmicMind",
-      "publish": true
-    }
-  ],
-  "concepts/headless-mode": [
-    {
-      "id": "notes/getting-started",
-      "title": "Getting Started with CosmicMind",
       "publish": true
     }
   ]

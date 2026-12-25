@@ -5,7 +5,7 @@ type: note
 tags: [reference, manifest, architecture]
 summary: "Field-by-field reference for wiki/_manifest.json — what the generator produces, why each field exists, and how agents are expected to use it."
 covers:
-  - generate-manifest-ts
+  - manifest-command
   - site-stats
   - page-fields
   - tag-cooccurrence
@@ -13,14 +13,14 @@ covers:
 aliases:
   - "_manifest.json schema"
 created: 2026-04-08
-updated: 2026-04-08
+updated: 2026-12-25
 ---
 
 This note is a reference for `wiki/_manifest.json` — the generated
 JSON index that drives
 [manifest-driven retrieval](../concepts/manifest-driven-retrieval.md)
 and Stage 1 of [Progressive Disclosure](../concepts/progressive-disclosure-for-machines.md).
-The generator is `scripts/generate-manifest.ts`; you should never
+It is written by `node cosmicmind.mjs manifest`; you should never
 hand-edit the manifest.
 
 ## Top-level shape
@@ -93,6 +93,7 @@ Each entry in the `pages[]` array looks like:
 | `backlink_count` | Generator | How connected the page is to the rest of the wiki |
 | `has_sources` | Frontmatter check | Whether the page has citable sources |
 | `publish` | Frontmatter | Whether the page is live on the rendered site |
+| `captured` | Frontmatter | Present (`true`) only while a [captured page](../concepts/session-capture.md) awaits review |
 
 The first six fields come directly from the page's YAML frontmatter.
 `word_count` and `heading_count` are computed by reading the body
@@ -106,16 +107,12 @@ Each entry in the `tags` object looks like:
 ```jsonc
 "progressive-disclosure": {
   "count": 5,               // how many pages carry this tag
-  "related": {              // tag co-occurrence map
-    "architecture": 4,
-    "llm-agent": 3,
-    "protocol": 3
-  }
+  "related": ["architecture", "llm-agent", "protocol"]
 }
 ```
 
-The `related` map is the **tag co-occurrence graph**: for each
-other tag, how many pages share both tags. This is how an agent
+`related` lists up to five tags that most often appear on the same
+pages, the most frequent first. This is how an agent
 can expand a query like "pages about `progressive-disclosure`"
 into "pages about `progressive-disclosure` OR closely related
 topics" without any additional reads.
@@ -123,27 +120,28 @@ topics" without any additional reads.
 ## Regeneration
 
 ```bash
-npm run manifest
+node cosmicmind.mjs manifest
 ```
 
-The script reads every `.md` file under `wiki/`, parses frontmatter
-with `gray-matter`, walks the body for headings and word counts,
-and writes three sidecar files:
+The command reads every `.md` file under `wiki/`, parses its YAML
+frontmatter and its headings and links, and updates three sidecar files:
 
 - `wiki/_manifest.json`
 - `wiki/_backlinks.json`
 - `wiki/_toc.json` (see [TOC sidecar reference](./toc-sidecar.md))
 
 All three are tracked as `linguist-generated` in `.gitattributes`
-so they don't clutter PR diffs.
+so they don't clutter PR diffs. A file is only written when its content
+changed, so running the command twice leaves git clean. A page with
+unreadable frontmatter is reported by name and indexed under its id.
 
 ## Never hand-edit
 
 The manifest is a derived artefact. Hand-editing it will not
 change the agent's behaviour on any subsequent operation that runs
-`npm run manifest` — the file will just be overwritten. If you
+the `manifest` command — the file will just be overwritten. If you
 want to change what the manifest contains, edit
-`scripts/generate-manifest.ts`.
+`scripts/lib/manifest.ts`.
 
 ## Connections
 

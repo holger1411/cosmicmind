@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import matter from 'gray-matter';
 import { loadConfig } from '../scripts/lib/config.ts';
 import { newPage } from '../scripts/lib/new-page.ts';
+import { parseFrontmatter } from '../scripts/lib/frontmatter.ts';
 
 function makeUnit() {
   const root = mkdtempSync(join(tmpdir(), 'cm-new-'));
@@ -29,7 +29,7 @@ test('new entity page: conventions-compliant skeleton in the right folder', asyn
   assert.equal(result.status, 'created');
   assert.equal(result.id, 'entities/john-mctiernan');
   const raw = readFileSync(join(root, 'wiki', 'entities', 'john-mctiernan.md'), 'utf-8');
-  const fm = matter(raw);
+  const fm = parseFrontmatter(raw);
   assert.equal(fm.data.title, 'John Mctiernan'); // humanized from slug
   assert.equal(fm.data.type, 'entity');
   assert.equal(fm.data.publish, false);
@@ -44,7 +44,7 @@ test('new note page: minimal frontmatter, no Quick Reference (notes are exempt)'
   const result = await newPage(loadConfig(root), { type: 'note', slug: 'scratch', title: 'Scratch Pad', now: NOW });
   assert.equal(result.status, 'created');
   const raw = readFileSync(join(root, 'wiki', 'notes', 'scratch.md'), 'utf-8');
-  assert.equal(matter(raw).data.title, 'Scratch Pad'); // explicit title wins
+  assert.equal(parseFrontmatter(raw).data.title, 'Scratch Pad'); // explicit title wins
   assert.doesNotMatch(raw, /Quick Reference/);
 });
 
@@ -81,4 +81,13 @@ test('rejects an unknown type and a non-kebab slug', async () => {
   assert.equal(badType.status, 'conflict');
   const badSlug = await newPage(cfg, { type: 'note', slug: 'Not A Slug', now: NOW });
   assert.equal(badSlug.status, 'conflict');
+});
+
+test('a title with quotes, colons and backslashes survives the round trip', async () => {
+  const root = makeUnit();
+  const title = 'He said "hi": C:\\temp #1';
+  const result = await newPage(loadConfig(root), { type: 'note', slug: 'quoted', title, now: NOW });
+  assert.equal(result.status, 'created');
+  const manifest = JSON.parse(readFileSync(join(root, 'wiki', '_manifest.json'), 'utf-8'));
+  assert.equal(manifest.pages.find((p) => p.id === 'notes/quoted').title, title);
 });

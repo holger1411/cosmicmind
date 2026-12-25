@@ -1,7 +1,8 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import type { CosmicConfig } from './config.ts';
-import { collectPages, buildSidecars, writeSidecars } from './manifest.ts';
+import { collectPages, regenerate } from './manifest.ts';
+import { yamlString } from './frontmatter.ts';
 
 export type NewPageOptions = {
   type: string;
@@ -30,13 +31,13 @@ function humanize(slug: string): string {
 
 /** Collapse case/punctuation so "Astro Framework" ≡ "astro-framework". */
 function normalize(s: string): string {
-  return s.toLowerCase().replace(/[^a-z0-9]+/g, '');
+  return s.normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 }
 
 function skeleton(type: string, title: string, today: string): string {
   const fm = [
     '---',
-    `title: "${title}"`,
+    `title: ${yamlString(title)}`,
     'publish: false',
     `type: ${type}`,
     'tags: []',
@@ -65,7 +66,7 @@ function skeleton(type: string, title: string, today: string): string {
  * or slug that normalizes to the same string) unless `force` is set.
  */
 export async function newPage(config: CosmicConfig, opts: NewPageOptions): Promise<NewPageResult> {
-  const folder = FOLDER_BY_TYPE[opts.type];
+  const folder = Object.hasOwn(FOLDER_BY_TYPE, opts.type) ? FOLDER_BY_TYPE[opts.type] : undefined;
   if (!folder) {
     return { status: 'conflict', reasons: [`unknown type '${opts.type}' (use entity | concept | topic | note)`] };
   }
@@ -97,6 +98,6 @@ export async function newPage(config: CosmicConfig, opts: NewPageOptions): Promi
   const today = (opts.now ?? (() => new Date().toISOString()))().slice(0, 10);
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, skeleton(opts.type, opts.title ?? humanize(opts.slug), today));
-  await writeSidecars(config, buildSidecars(await collectPages(config), config));
+  await regenerate(config);
   return { status: 'created', id, path };
 }

@@ -10,16 +10,22 @@ try {
   process.exit(0);
 }
 
-// Codegen: capture-contract.md is the single source of truth for the capture
-// agent's instructions. Embed it as the in-code fallback so a unit that
-// deleted the file still runs with the exact same (hardened) contract.
-const contract = readFileSync('capture-contract.md', 'utf-8');
-writeFileSync(
-  'scripts/lib/capture-contract-default.ts',
-  `// GENERATED FILE — do not edit. Source: capture-contract.md (npm run build:cli).\n` +
-    `export const DEFAULT_CONTRACT = ${JSON.stringify(contract)};\n`,
-);
-console.log('Generated scripts/lib/capture-contract-default.ts from capture-contract.md');
+// Codegen: the Markdown contracts are the single source of truth. They are
+// embedded so that the one-file CLI can run `capture` and `init` anywhere.
+const EMBED = [
+  ['capture-contract.md', 'capture-contract-default.ts', 'DEFAULT_CONTRACT'],
+  ['CLAUDE.md', 'agent-contract-default.ts', 'AGENT_CONTRACT'],
+];
+for (const [source, target, name] of EMBED) {
+  writeFileSync(
+    `scripts/lib/${target}`,
+    `// GENERATED FILE — do not edit. Source: ${source} (npm run build:cli).\n` +
+      `export const ${name} = ${JSON.stringify(readFileSync(source, 'utf-8'))};\n`,
+  );
+  console.log(`Generated scripts/lib/${target} from ${source}`);
+}
+
+const { version } = JSON.parse(readFileSync('package.json', 'utf-8'));
 
 await build({
   entryPoints: ['scripts/cli.ts'],
@@ -28,9 +34,8 @@ await build({
   format: 'esm',
   target: 'node20',
   outfile: 'cosmicmind.mjs',
-  banner: {
-    js: '#!/usr/bin/env node\nimport { createRequire } from "module"; const require = createRequire(import.meta.url);',
-  },
+  define: { __COSMICMIND_VERSION__: JSON.stringify(version) },
+  banner: { js: '#!/usr/bin/env node' },
 });
 
 console.log('Built cosmicmind.mjs');

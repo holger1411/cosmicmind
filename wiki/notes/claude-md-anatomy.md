@@ -14,7 +14,7 @@ covers:
 aliases:
   - "CLAUDE.md"
 created: 2026-04-08
-updated: 2026-04-08
+updated: 2026-12-25
 ---
 
 `CLAUDE.md` at the project root is the **normative workflow
@@ -33,8 +33,8 @@ The first section declares the agent's authority:
 - The agent **reads but never modifies** existing files in
   `raw/processed/`. It may add new files.
 - The agent **ignores `site/` entirely** — that's a build tool.
-- The agent **never hand-edits** `wiki/_manifest.json` or
-  `wiki/_backlinks.json` — those are generated.
+- The agent **never hand-edits** the three JSON sidecars — those are
+  generated.
 
 Role statements are useful because they give the agent a clear
 answer to "may I touch this file?" at any point in the workflow.
@@ -63,11 +63,12 @@ follows whenever it needs to find relevant pages. This is
 [Progressive Disclosure for Machines](../concepts/progressive-disclosure-for-machines.md)
 in its operational form:
 
-- **Stage 1:** Read `wiki/_manifest.json`, narrow to 3–10
+- **Stage 1:** Query the manifest (`cosmicmind find`), narrow to 3–10
   candidates.
-- **Stage 2:** Read `wiki/_toc.json`, drop irrelevant candidates
+- **Stage 2:** Look at section lists (`cosmicmind section <page>`), drop irrelevant candidates
   without loading bodies.
-- **Stage 3:** Load the 2–5 confirmed relevant bodies.
+- **Stage 3:** Read the Quick Reference, one section, or the body of the
+  2–5 confirmed pages.
 
 Plus explicit "when you may skip stages" rules — so the agent
 doesn't run the full protocol for trivial mechanical operations.
@@ -106,11 +107,10 @@ Five numbered stages the agent follows when processing sources:
 2. **Load wiki context.** Run the Progressive Disclosure loading
    protocol against the new source's topics.
 3. **Analyse and propose.** Present suggested new pages, updates,
-   and cross-links to the user. Wait for confirmation (or skip
-   this in projects where auto-publish is enabled).
+   and cross-links to the user. Wait for confirmation.
 4. **Execute.** Write the pages, update the `updated:` date, add
    sources to the affected pages' `sources[]` arrays, append a
-   `wiki/log.md` entry, run `npm run manifest`.
+   `wiki/log.md` entry, regenerate the sidecars, run `check`.
 5. **Publishing decision.** Apply the publishing rules.
 
 This is the operational heart of the file — the thing the agent
@@ -118,24 +118,26 @@ actually does day to day.
 
 ## Publishing rules
 
-Five mandatory checks before a page may flip to `publish: true`:
+Pages that satisfy the rules are published without asking again. The
+`cosmicmind publish` command enforces the mechanical ones: real content, at
+least one source, no broken links, valid frontmatter, no unreviewed capture,
+nothing that looks like a secret. Whether a page holds personal or sensitive
+information is the agent's judgement.
 
-1. The user explicitly asked, or auto-publish is enabled for the
-   project.
-2. The page has real content (not a stub).
-3. `sources[]` contains at least one entry.
-4. All outgoing Markdown links point to existing pages.
-5. The page contains no personal or sensitive information.
+Any check fails → the page stays a draft, with the reason.
 
-Any check fails → `publish: false` and a note explaining why.
+## Captured knowledge
+
+What [session capture](../concepts/session-capture.md) writes is a proposal.
+The agent may use it but must never approve it on its own.
 
 ## Operations reference
 
 Query, lint, and other operations the agent supports outside of
 ingests. Query follows the same Progressive Disclosure protocol
-as ingest context loading. Lint reads the full manifest and looks
-for structural problems (broken links, orphan pages, stale dates,
-tag duplicates, missing sources on published pages).
+as ingest context loading. Lint starts with `cosmicmind check`, which
+separates defects (broken links, unreadable frontmatter) from advice (orphan
+pages, stale dates, tag duplicates), and adds what only judgement can find.
 
 ## "Things you should NEVER do"
 
@@ -148,7 +150,8 @@ A short bulleted deny-list at the end:
   rules.
 - Never delete or rewrite `wiki/log.md` entries (append-only).
 - Never create wiki pages without frontmatter.
-- Never hand-edit `wiki/_manifest.json` or `wiki/_backlinks.json`.
+- Never hand-edit the generated sidecars.
+- Never approve captured text without the user.
 - Never add tags that violate the normalisation rules.
 - Never load full wiki page bodies before reading the manifest.
 

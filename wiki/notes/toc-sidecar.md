@@ -13,7 +13,7 @@ covers:
 aliases:
   - "_toc.json"
 created: 2026-04-08
-updated: 2026-04-08
+updated: 2026-12-25
 ---
 
 `wiki/_toc.json` is the per-page heading index that powers
@@ -43,7 +43,8 @@ actually about.
 Keys are page `id`s (the same identifiers used in the manifest).
 Values are ordered arrays of heading objects, each with:
 
-- **`level`** — 1 through 6, mirroring Markdown heading levels.
+- **`level`** — 2, 3 or 4. The page title is level 1 and lives in the
+  frontmatter; deeper levels are too fine to navigate by.
 - **`slug`** — the URL anchor slug, produced with `github-slugger`.
 - **`text`** — the rendered heading text.
 
@@ -67,8 +68,8 @@ in `_toc.json` and makes one of three decisions:
 - **Drop** — none of the headings match what the agent is looking
   for. The body is never loaded.
 - **Section-targeted read** — one specific heading is exactly
-  what's needed. The agent records the slug and uses `Grep` with
-  context lines to extract just that section during Stage 3.
+  what's needed. The agent notes the slug and has the CLI cut out just
+  that section: `node cosmicmind.mjs section entities/astro version`.
 - **Full body read** — the page is broadly relevant. The agent
   will read the whole file in Stage 3.
 
@@ -83,18 +84,16 @@ out whether it was worth reading — defeating the purpose of
 - **< 500 pages:** ~30K tokens for the full `_toc.json`. Fits
   comfortably in context; the agent loads it whole.
 - **500–2000 pages:** ~100K tokens. Still fits for large-context
-  models, but the agent may start using `jq` to fetch only the
-  candidate entries:
+  models, but asking per page is cheaper:
   ```bash
-  cat wiki/_toc.json | jq '."entities/astro", ."entities/claude-code"'
+  node cosmicmind.mjs section entities/astro
   ```
-- **2000+ pages:** The agent extracts candidates by ID using `jq`
-  exclusively.
+- **2000+ pages:** The agent only asks per page.
 
 ## Regeneration
 
 `_toc.json` is regenerated together with `_manifest.json` and
-`_backlinks.json` every time you run `npm run manifest`. It is
+`_backlinks.json` every time you run `node cosmicmind.mjs manifest`. It is
 not hand-editable — edit Markdown headings in the `wiki/` files
 instead.
 
@@ -104,4 +103,5 @@ instead.
   [Progressive Disclosure](../concepts/progressive-disclosure-for-machines.md).
 - Companion sidecar to
   [`_manifest.json`](./manifest-schema.md).
-- Produced by `scripts/generate-manifest.ts`.
+- Produced by the CLI (`scripts/lib/manifest.ts`), which reads Markdown
+  with a CommonMark parser, so headings inside code blocks do not count.

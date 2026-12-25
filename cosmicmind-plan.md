@@ -11,6 +11,11 @@
 > Headless-/Site-Modus mit gebündelter `cosmicmind.mjs` CLI, Quick-Reference- und
 > Lead-Paragraph-Konvention, Contradictions Ledger, Self-Capture-Subsystem.
 > Die operative Wahrheit für den Agent ist die `CLAUDE.md` im Repo-Root.
+>
+> **Nachtrag 2026-12-25:** Astro 7, Demo im `site`-Modus, Einstieg über `init`, Capture in einer Arbeitskopie,
+> Suche und Tag-Seiten auf der Website, `check` mit Fehlern und Warnungen. Wo
+> dieses Dokument davon abweicht, gilt
+> `docs/superpowers/specs/2026-12-25-trust-and-first-run-design.md`.
 
 ---
 

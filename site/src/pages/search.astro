@@ -1,0 +1,29 @@
+---
+import Base from '../layouts/Base.astro';
+// The index is written by `pagefind` after `astro build`, so it is missing
+// in the dev server.
+const built = import.meta.env.PROD;
+---
+
+<Base title="Search">
+  <main class="mx-auto max-w-3xl px-6 py-10">
+    <h1 class="text-3xl font-bold mb-8">Search</h1>
+    {built ? (
+      <>
+        <link href="/pagefind/pagefind-ui.css" rel="stylesheet" />
+        <div id="search"></div>
+        <noscript>
+          Search needs JavaScript. <a href="/all/" class="wiki-link">All pages</a> lists everything.
+        </noscript>
+        <script is:inline src="/pagefind/pagefind-ui.js"></script>
+        <script is:inline>
+          new PagefindUI({ element: '#search', showImages: false, showSubResults: true, autofocus: true });
+        </script>
+      </>
+    ) : (
+      <p class="text-ink-muted">
+        The search index is created by <code>npm run build</code>. Use <code>npm run preview</code> afterwards to try it.
+      </p>
+    )}
+  </main>
+</Base>

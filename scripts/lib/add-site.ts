@@ -1,85 +1,90 @@
-import { readFile, writeFile, readdir } from 'node:fs/promises';
+import { stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { CosmicConfig } from './config.ts';
-import { collectPages, buildSidecars, writeSidecars } from './manifest.ts';
+import { readConfigFile, type CosmicConfig } from './config.ts';
+import { pageId, regenerate, walkMarkdownFiles } from './manifest.ts';
 import { check, type CheckReport } from './check.ts';
+import { parseFrontmatter } from './frontmatter.ts';
+import { UNSAFE_FLAG, holdReasons, setFrontmatterPublish } from './publish.ts';
+import { messageOf, readText } from './text.ts';
 
 export type AddSiteResult = {
   alreadyEnabled: boolean;
-  publishedCount: number;
+  /** Page ids whose publish flag was (or would be) switched on. */
+  published: string[];
+  /** Page ids that carried `publish: true` already and become public with the switch. */
+  alreadyPublic: string[];
+  /** Pages kept as drafts, and why. One that was marked public is reset. */
+  held: Array<{ id: string; reasons: string[] }>;
   report: CheckReport;
   depsHint: string[];
 };
 
-/** Surgically set `publish: true` in a page's YAML frontmatter, touching nothing else. */
-export function setFrontmatterPublishTrue(text: string): string {
-  const fmRe = /^---\r?\n([\s\S]*?)\r?\n---/;
-  const m = text.match(fmRe);
-  if (!m) return text; // no frontmatter — leave untouched
-  let fm = m[1];
-  if (/^publish:[ \t]*.*$/m.test(fm)) {
-    fm = fm.replace(/^publish:[ \t]*.*$/m, 'publish: true');
-  } else if (/^title:.*$/m.test(fm)) {
-    fm = fm.replace(/^(title:.*)$/m, '$1\npublish: true');
-  } else {
-    fm = `publish: true\n${fm}`;
-  }
-  return text.replace(fmRe, () => `---\n${fm}\n---`);
-}
+export type AddSiteOptions = {
+  write: boolean;
+  /** Only switch the mode; publish no further page. */
+  keepDrafts?: boolean;
+};
 
-async function listWikiMarkdown(wikiDir: string): Promise<string[]> {
-  const out: string[] = [];
-  async function walk(dir: string) {
-    for (const e of await readdir(dir, { withFileTypes: true })) {
-      if (e.name.startsWith('.') || e.name.startsWith('_') || e.name === 'assets') continue;
-      const full = join(dir, e.name);
-      if (e.isDirectory()) await walk(full);
-      else if (e.name.endsWith('.md') && e.name !== 'log.md') out.push(full);
+export async function addSite(config: CosmicConfig, opts: AddSiteOptions): Promise<AddSiteResult> {
+  const depsHint = ['npm --prefix site install', 'npm --prefix site run dev'];
+  if (config.mode === 'site') {
+    return { alreadyEnabled: true, published: [], alreadyPublic: [], held: [], report: await check(config), depsHint };
+  }
+
+  // Refuse before changing anything if there is no renderer to switch on.
+  try {
+    await stat(join(config.configDir, 'site', 'package.json'));
+  } catch {
+    throw new Error(
+      `add-site: there is no site/ folder in ${config.configDir}, so there is nothing to render the wiki with. ` +
+        'Copy it from the CosmicMind repository (https://github.com/holger1411/cosmicmind, folder `site`) and run this again.',
+    );
+  }
+
+  // 1. Decide for every page before writing any, so a problem changes nothing.
+  //    A page that has to wait for a human is a draft, whatever its flag said.
+  const published: string[] = [];
+  const alreadyPublic: string[] = [];
+  const held: AddSiteResult['held'] = [];
+  const writes: Array<[file: string, text: string]> = [];
+  for (const file of await walkMarkdownFiles(config.wikiDir)) {
+    const id = pageId(config, file);
+    let text: string;
+    try {
+      text = await readText(file);
+    } catch (err) {
+      throw new Error(`add-site: ${id}.md ${messageOf(err)}. Nothing was changed.`);
+    }
+    const wasPublic = parseFrontmatter(text).data.publish === true;
+    const reasons = holdReasons(text);
+    if (opts.keepDrafts && !wasPublic) continue;
+    const next = setFrontmatterPublish(text);
+    if (!reasons.length && next === null) reasons.push(UNSAFE_FLAG);
+    if (reasons.length) {
+      held.push({ id, reasons });
+      if (!wasPublic) continue;
+      const draft = setFrontmatterPublish(text, false);
+      if (draft === null) throw new Error(`add-site: ${id}.md has to stay a draft, but ${UNSAFE_FLAG}. Nothing was changed.`);
+      writes.push([file, draft]);
+    } else if (wasPublic) {
+      alreadyPublic.push(id);
+    } else {
+      published.push(id);
+      writes.push([file, next!]);
     }
   }
-  await walk(wikiDir);
-  return out;
-}
+  if (opts.write) for (const [file, text] of writes) await writeFile(file, text);
 
-export async function addSite(
-  config: CosmicConfig,
-  opts: { write: boolean },
-): Promise<AddSiteResult> {
-  const depsHint = ['npm --prefix site install', 'npm run dev'];
-
-  if (config.site.enabled) {
-    const report = await check(config);
-    return { alreadyEnabled: true, publishedCount: 0, report, depsHint };
-  }
-
-  // 1. Flip the config file to site mode.
-  const rawCfg = JSON.parse(await readFile(config.configPath, 'utf-8'));
-  rawCfg.mode = 'site';
-  rawCfg.site = { ...(rawCfg.site ?? {}), enabled: true };
+  // 2. Switch the mode last, so an interrupted run leaves a headless wiki.
+  const siteConfig: CosmicConfig = { ...config, mode: 'site', site: { ...config.site, enabled: true } };
   if (opts.write) {
+    const rawCfg = readConfigFile(config.configPath);
+    rawCfg.mode = 'site';
+    rawCfg.site = { ...(rawCfg.site ?? {}), enabled: true };
     await writeFile(config.configPath, `${JSON.stringify(rawCfg, null, 2)}\n`);
+    await regenerate(siteConfig);
   }
 
-  // 2. Bulk-publish every page (surgical frontmatter edit).
-  let publishedCount = 0;
-  for (const file of await listWikiMarkdown(config.wikiDir)) {
-    const text = await readFile(file, 'utf-8');
-    const next = setFrontmatterPublishTrue(text);
-    if (next !== text) {
-      if (opts.write) await writeFile(file, next);
-      publishedCount++;
-    }
-  }
-
-  // 3. Non-blocking health check against the now-site-mode config.
-  const siteConfig: CosmicConfig = { ...config, mode: 'site', site: { enabled: true } };
-  const report = await check(siteConfig);
-
-  // 4. Regenerate sidecars so they reflect the new publish flags.
-  if (opts.write) {
-    const collected = await collectPages(siteConfig);
-    await writeSidecars(siteConfig, buildSidecars(collected, siteConfig));
-  }
-
-  return { alreadyEnabled: false, publishedCount, report, depsHint };
+  // 3. Health check against the now-site-mode config. It does not block.
+  return { alreadyEnabled: false, published: published.sort(), alreadyPublic: alreadyPublic.sort(), held, report: await check(siteConfig), depsHint };
 }

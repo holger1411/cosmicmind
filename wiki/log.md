@@ -4,6 +4,23 @@ Append-only chronological log of significant wiki operations.
 The agent adds entries here after ingest operations; humans may
 add entries for manual changes.
 
+## [2026-12-25] maintenance | trust and first run
+
+Spec: `docs/superpowers/specs/2026-12-25-trust-and-first-run-design.md`.
+
+- New page: `concepts/session-capture.md`.
+- Corrected against the code (deleted script names, manifest and TOC format,
+  setup, publishing): `notes/getting-started.md`, `notes/manifest-schema.md`,
+  `notes/toc-sidecar.md`, `notes/claude-md-anatomy.md`,
+  `notes/ingest-workflow.md`, `notes/canonization-protocol.md`,
+  `concepts/headless-mode.md`, `concepts/manifest-driven-retrieval.md`,
+  `concepts/progressive-disclosure-for-machines.md`, `_scope.md`,
+  `entities/astro.md`, `entities/claude-code.md`, `topics/cosmicmind.md`.
+- Site mode switched on, Astro 7. Published `concepts/headless-mode.md` and
+  `concepts/session-capture.md`; `notes/canonization-protocol.md` stays a draft.
+- Source URLs that pointed to files (`./CLAUDE.md`) now point to the
+  repository on GitHub, because the site only accepts web addresses.
+
 ## [2026-06-11] conventions | adopt ClaudeRPG patterns (Quick Reference, contradictions ledger, hardened lint)
 
 Comparative analysis of the sibling ClaudeRPG project (a markdown-only

@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolve } from 'node:path';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfig } from '../scripts/lib/config.ts';
 import { check } from '../scripts/lib/check.ts';
@@ -94,4 +96,85 @@ test('headless mode: site-only checks are empty, broken links still found', asyn
   assert.ok(report.brokenLinks.some((l) => l.to === 'nope'));
   // site-only warnings must not appear in headless
   assert.ok(!report.warnings.some((w) => /draft|backlink|sources/.test(w)));
+});
+
+function wikiWith(files, config = { mode: 'headless' }) {
+  const root = mkdtempSync(join(tmpdir(), 'cm-check-'));
+  writeFileSync(join(root, 'cosmicmind.config.json'), JSON.stringify(config));
+  for (const [rel, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, rel)), { recursive: true });
+    writeFileSync(join(root, rel), text);
+  }
+  return loadConfig(root);
+}
+const note = (body) => `---\ntitle: "N"\ntype: note\n---\n\n${body}`;
+
+test('examples in code are not links, and real links are not missed', async () => {
+  const report = await check(wikiWith({
+    'wiki/notes/a.md': note('`[x](inline.md)`\n\n```\n[x](fenced.md)\n```\n\n~~~\n[x](tilde.md)\n~~~\n\n[x](titled.md "T") [y][ref]\n\n[ref]: reference.md'),
+  }));
+  assert.deepEqual(report.brokenLinks.map((l) => l.to), ['notes/reference', 'notes/titled']);
+});
+
+test('links to files outside the wiki pages count as broken only if the file is missing', async () => {
+  const files = {
+    'raw/processed/s.md': 'source',
+    'wiki/assets/i.png': 'x',
+    'wiki/notes/a.md': note('[s](../../raw/processed/s.md) ![i](../assets/i.png) [m](../../raw/missing.md)'),
+  };
+  assert.deepEqual((await check(wikiWith(files))).brokenLinks, [{ from: 'notes/a', to: '../raw/missing.md' }]);
+});
+
+test('too many ../ is a broken link, not one to the wiki root', async () => {
+  const report = await check(wikiWith({ 'wiki/notes/a.md': note('[b](../../notes/b.md)'), 'wiki/notes/b.md': note('x') }));
+  assert.deepEqual(report.brokenLinks, [{ from: 'notes/a', to: '../notes/b.md' }]);
+});
+
+test('a link to a missing heading is reported', async () => {
+  const report = await check(wikiWith({ 'wiki/notes/a.md': note('[b](b.md#there) [b](b.md#gone)'), 'wiki/notes/b.md': note('## There') }));
+  assert.deepEqual(report.brokenAnchors, [{ from: 'notes/a', to: 'notes/b', anchor: 'gone' }]);
+});
+
+test('one unreadable page is named and does not stop the others', async () => {
+  const report = await check(wikiWith({ 'wiki/notes/bad.md': '---\ntitle: a: b\n---\n', 'wiki/notes/ok.md': note('[x](gone.md)') }));
+  assert.equal(report.problems[0].id, 'notes/bad');
+  assert.ok(report.errors.some((e) => e.startsWith('notes/bad: invalid YAML')));
+  assert.equal(report.brokenLinks.length, 1);
+});
+
+test('numbers as tags do not crash check', async () => {
+  const report = await check(wikiWith({ 'wiki/notes/a.md': '---\ntitle: "A"\ntags: [2026, event]\n---\n' }));
+  assert.ok(report.schemaIssues.some((s) => /tags must be a list of text/.test(s.message)));
+});
+
+test('what the site build would reject is an error in site mode only', async () => {
+  const files = { 'wiki/notes/a.md': '---\ntitle: "A"\nsources:\n  - title: "S"\n    url: "./README.md"\n---\n' };
+  assert.deepEqual((await check(wikiWith(files))).errors, []);
+  assert.ok((await check(wikiWith(files, { mode: 'site' }))).errors.some((e) => /sources\[0\]\.url/.test(e)));
+});
+
+test('the format example in the ledger is not an open contradiction', async () => {
+  const ledger = '```\n- **Status:** open | resolved\n```\n\n### Real\n- **Status:** open\n';
+  assert.equal((await check(wikiWith({ 'wiki/_contradictions.md': ledger }))).openContradictions, 1);
+});
+
+test('captured text is listed until a human approves it', async () => {
+  const report = await check(wikiWith({
+    'wiki/notes/auto.md': '---\ntitle: "A"\ncaptured: auto\n---\n',
+    'wiki/notes/added.md': note('prose\n\n<!-- cosmicmind:captured -->\n- fact'),
+    'wiki/notes/docs.md': note('The marker is `<!-- cosmicmind:captured -->`.'),
+  }));
+  assert.deepEqual(report.unreviewed, ['notes/added', 'notes/auto']);
+});
+
+test('advisory findings are warnings, defects are errors', async () => {
+  const report = await check(lintHere(), { now: NOW });
+  assert.deepEqual(report.errors, []);
+  assert.ok(report.warnings.length > 0);
+});
+
+test('check names a page that is not UTF-8 instead of failing', async () => {
+  const cfg = wikiWith({ 'wiki/notes/ok.md': note('x') });
+  writeFileSync(join(cfg.wikiDir, 'notes', 'old.md'), Buffer.from('M\u00fcnchen', 'latin1'));
+  assert.ok((await check(cfg)).errors.some((e) => /notes\/old: is not UTF-8/.test(e)));
 });

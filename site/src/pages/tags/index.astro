@@ -1,0 +1,21 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getTags, tagPath } from '../../lib/tags';
+
+const tags = await getTags();
+---
+
+<Base title="Tags">
+  <main class="mx-auto max-w-3xl px-6 py-10">
+    <h1 class="text-3xl font-bold mb-8">Tags</h1>
+    <ul class="flex flex-wrap gap-2">
+      {tags.map(({ tag, entries }) => (
+        <li>
+          <a href={tagPath(tag)} class="inline-block text-sm px-3 py-1 rounded-full bg-gray-100 text-gray-700 hover:bg-brand-50">
+            {tag} <span class="text-ink-muted">{entries.length}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </main>
+</Base>

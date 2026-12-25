@@ -18,11 +18,11 @@ aliases:
   - "Progressive Disclosure"
   - "3-stage loading"
 created: 2026-04-08
-updated: 2026-06-11
+updated: 2026-12-25
 sources:
   - type: url
     title: "CLAUDE.md — Progressive Disclosure section"
-    url: "./CLAUDE.md"
+    url: "https://github.com/holger1411/cosmicmind/blob/main/CLAUDE.md"
     authors: ["CosmicMind contributors"]
     accessed: 2026-04-08
   - type: url
@@ -103,8 +103,8 @@ decides:
   **full body read**.
 
 For wikis under ~500 pages, `_toc.json` can be loaded whole for
-roughly 30K tokens. For larger wikis the agent extracts only the
-candidate entries with `jq`.
+roughly 30K tokens. For larger wikis the agent asks per page:
+`node cosmicmind.mjs section <page>`.
 
 ### Stage 3 — Body load (only for confirmed matches)
 

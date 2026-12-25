@@ -1,14 +1,25 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CosmicConfig } from './config.ts';
-import { collectPages } from './manifest.ts';
+import { SUMMARY_MAX_CHARS, parseFrontmatter } from './frontmatter.ts';
+import { collectPages, type AnchorLink, type PageProblem } from './manifest.ts';
+import { parseMarkdown } from './markdown.ts';
 import { extractSection } from './section.ts';
 
 export type LinkEdge = { from: string; to: string };
 
 export type CheckReport = {
   mode: 'headless' | 'site';
-  brokenLinks: LinkEdge[];
+  /** Defects: the wiki is wrong or the site will not build. */
+  errors: string[];
+  /** Advisory findings a maintainer should look at. */
+  warnings: string[];
+  problems: PageProblem[]; // unreadable frontmatter
+  schemaIssues: PageProblem[]; // frontmatter the site build rejects
+  brokenLinks: LinkEdge[]; // to pages or files that do not exist
+  brokenAnchors: AnchorLink[]; // page exists, heading does not
+  linksOffSite: LinkEdge[]; // site mode only: files the site does not publish
+  unreviewed: string[]; // pages holding captured text nobody has approved
   missingSources: string[]; // page ids without a sources array
   publishedLinkingToDraft: LinkEdge[]; // site mode only, else []
   orphanPublished: string[]; // site mode only, else []
@@ -22,7 +33,6 @@ export type CheckReport = {
   stale: string[]; // updated > 90 days ago AND has incoming links
   orphans: string[]; // no incoming links, topic pages exempt
   openContradictions: number; // ledger entries with Status: open
-  warnings: string[]; // human-readable summary lines
 };
 
 export type CheckOptions = {
@@ -32,7 +42,6 @@ export type CheckOptions = {
 
 const QUICK_REF_TYPES = new Set(['entity', 'concept', 'topic']);
 const STALE_AFTER_MS = 90 * 24 * 60 * 60 * 1000;
-const SUMMARY_MAX_CHARS = 200;
 const QUICK_REF_MAX_LINES = 10;
 
 function tagChaos(tags: string[]): string[] {
@@ -59,11 +68,23 @@ function tagChaos(tags: string[]): string[] {
 async function countOpenContradictions(wikiDir: string): Promise<number> {
   try {
     const ledger = await readFile(join(wikiDir, '_contradictions.md'), 'utf-8');
-    return [...ledger.matchAll(/^\s*-\s*\*\*Status:\*\*\s*open\b/gim)].length;
+    // Code blocks are blanked: the ledger documents its own entry format.
+    return [...parseMarkdown(parseFrontmatter(ledger).body).prose.matchAll(/^\s*-\s*\*\*Status:\*\*\s*open\b/gim)].length;
   } catch {
     return 0;
   }
 }
+
+async function exists(path: string): Promise<boolean> {
+  try {
+    await stat(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const byEdge = (a: LinkEdge, b: LinkEdge) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to);
 
 export async function check(config: CosmicConfig, opts: CheckOptions = {}): Promise<CheckReport> {
   const c = await collectPages(config);
@@ -86,6 +107,19 @@ export async function check(config: CosmicConfig, opts: CheckOptions = {}): Prom
       }
     }
   }
+
+  // Links to files that are not pages (raw sources, images, _scope.md): fine
+  // as long as the file is there. The site publishes none of them.
+  const linksOffSite: LinkEdge[] = [];
+  for (const { from, path } of c.fileLinks) {
+    if (!(await exists(join(config.wikiDir, path)))) brokenLinks.push({ from, to: path });
+    else if (config.mode === 'site' && c.pageById.get(from)?.publish && !/\.(?:png|jpe?g|gif|svg|webp|avif)$/i.test(path))
+      linksOffSite.push({ from, to: path });
+  }
+
+  const brokenAnchors = c.anchorLinks.filter(
+    ({ to, anchor }) => c.pageById.has(to) && !(c.tocMap[to] ?? []).some((h) => h.slug === anchor),
+  );
 
   const missingSources = c.pages
     .filter((p) => !p.has_sources)
@@ -148,8 +182,24 @@ export async function check(config: CosmicConfig, opts: CheckOptions = {}): Prom
 
   const openContradictions = await countOpenContradictions(config.wikiDir);
 
+  const unreviewed = c.pages
+    .filter((p) => p.captured || c.capturedAdditions.has(p.id))
+    .map((p) => p.id)
+    .sort();
+
+  const errors: string[] = [];
   const warnings: string[] = [];
-  if (brokenLinks.length) warnings.push(`${brokenLinks.length} broken internal link(s).`);
+  for (const p of c.problems) errors.push(`${p.id}: ${p.message}.`);
+  if (brokenLinks.length) errors.push(`${brokenLinks.length} broken internal link(s).`);
+  // Astro validates every page, drafts included, and stops at the first bad one.
+  if (config.mode === 'site') for (const p of c.schemaIssues) errors.push(`${p.id}: ${p.message} (the site will not build).`);
+  else for (const p of c.schemaIssues) if (!/^summary is over/.test(p.message)) warnings.push(`${p.id}: ${p.message}.`);
+  if (brokenAnchors.length)
+    warnings.push(
+      `${brokenAnchors.length} link(s) to a heading that does not exist: ${brokenAnchors.map((a) => `${a.from} -> ${a.to}#${a.anchor}`).join(', ')}.`,
+    );
+  if (unreviewed.length)
+    warnings.push(`${unreviewed.length} page(s) with captured text to review: ${unreviewed.join(', ')}.`);
   if (missingQuickRef.length)
     warnings.push(`${missingQuickRef.length} page(s) missing a Quick Reference section: ${missingQuickRef.join(', ')}.`);
   if (quickRefBloat.length)
@@ -169,20 +219,32 @@ export async function check(config: CosmicConfig, opts: CheckOptions = {}): Prom
     warnings.push(`${openContradictions} open contradiction(s) in wiki/_contradictions.md.`);
   if (config.mode === 'site') {
     if (publishedLinkingToDraft.length)
-      warnings.push(`${publishedLinkingToDraft.length} published page(s) link to drafts.`);
+      warnings.push(
+        `${publishedLinkingToDraft.length} link(s) from published pages to drafts (shown as plain text): ${publishedLinkingToDraft.map((l) => `${l.from} -> ${l.to}`).join(', ')}.`,
+      );
+    if (linksOffSite.length)
+      warnings.push(
+        `${linksOffSite.length} link(s) to files the site does not publish (shown as plain text): ${linksOffSite.map((l) => `${l.from} -> ${l.to}`).join(', ')}.`,
+      );
     if (orphanPublished.length)
-      warnings.push(`${orphanPublished.length} published page(s) have no backlinks.`);
-    const publishedNoSources = c.pages.filter((p) => p.publish && !p.has_sources).length;
-    if (publishedNoSources) warnings.push(`${publishedNoSources} published page(s) have no sources.`);
+      warnings.push(`${orphanPublished.length} published page(s) have no backlinks: ${orphanPublished.join(', ')}.`);
+    const publishedNoSources = c.pages.filter((p) => p.publish && !p.has_sources).map((p) => p.id).sort();
+    if (publishedNoSources.length)
+      warnings.push(`${publishedNoSources.length} published page(s) have no sources: ${publishedNoSources.join(', ')}.`);
   }
 
   return {
     mode: config.mode,
-    brokenLinks: brokenLinks.sort((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to)),
+    errors,
+    warnings,
+    problems: c.problems,
+    schemaIssues: c.schemaIssues,
+    brokenLinks: brokenLinks.sort(byEdge),
+    brokenAnchors,
+    linksOffSite: linksOffSite.sort(byEdge),
+    unreviewed,
     missingSources,
-    publishedLinkingToDraft: publishedLinkingToDraft.sort(
-      (a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to),
-    ),
+    publishedLinkingToDraft: publishedLinkingToDraft.sort(byEdge),
     orphanPublished,
     missingQuickRef,
     quickRefBloat,
@@ -192,6 +254,5 @@ export async function check(config: CosmicConfig, opts: CheckOptions = {}): Prom
     stale,
     orphans,
     openContradictions,
-    warnings,
   };
 }

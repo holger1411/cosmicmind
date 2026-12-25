@@ -2,7 +2,15 @@ import type { APIRoute } from 'astro';
 // Static import: Vite resolves this at build time and inlines the JSON,
 // so no runtime file I/O is needed and no path-resolution traps apply.
 // Note: the file must exist at build time — run `npm run manifest` first.
-import fullManifest from '../../../wiki/_manifest.json';
+import fullManifest from '@wiki/_manifest.json';
+import { render } from 'astro:content';
+import { getBacklinksFor } from '../lib/backlinks';
+import { getPublishedPages } from '../lib/pages';
+import { reviewedPart } from '../lib/remark-drop-unreviewed.mjs';
+
+// The scope fields that help an outside agent. Anything else a maintainer
+// keeps in _scope.md stays private.
+const PUBLIC_SCOPE = ['title', 'subject', 'granularity', 'default_types', 'spinoff_rules', 'in_scope', 'out_of_scope', 'on_out_of_scope', 'tag_namespace_hint'];
 
 type ManifestPage = {
   id: string;
@@ -15,19 +23,35 @@ type ManifestPage = {
   created?: string;
   updated?: string;
   word_count: number;
+  heading_count: number;
   backlink_count: number;
   has_sources: boolean;
   publish: boolean;
 };
 
-export const GET: APIRoute = () => {
+export const GET: APIRoute = async ({ site }) => {
   const pages: ManifestPage[] = fullManifest.pages as ManifestPage[];
 
   // Only published pages for the public version, and strip the publish
   // flag itself — it would always be true on the public side.
-  const publicPages = pages
-    .filter((p) => p.publish === true)
-    .map(({ publish: _publish, ...rest }) => rest);
+  // Counts cover what a visitor sees: no drafts, no unreviewed text.
+  const publicEntries = new Map((await getPublishedPages()).map((e) => [e.id, e]));
+  const publicPages = await Promise.all(
+    pages
+      .filter((p) => p.publish && publicEntries.has(p.id))
+      .map(async ({ publish: _publish, ...rest }) => {
+        const entry = publicEntries.get(rest.id)!;
+        const { headings } = await render(entry);
+        return {
+          ...rest,
+          word_count: reviewedPart(entry.body ?? '').split(/\s+/).filter(Boolean).length,
+          heading_count: headings.filter((h) => h.depth >= 2 && h.depth <= 4).length,
+          backlink_count: getBacklinksFor(rest.id).length,
+        };
+      }),
+  );
+
+  const scope = (fullManifest as { scope?: Record<string, unknown> | null }).scope;
 
   // Rebuild the tags map from published pages only. Carrying over the
   // full manifest's tags would leak the existence of draft-only tags
@@ -58,11 +82,11 @@ export const GET: APIRoute = () => {
   const publicManifest = {
     $schema: fullManifest.$schema,
     generated: fullManifest.generated,
-    site: fullManifest.site,
+    site: { ...fullManifest.site, url: site?.origin ?? fullManifest.site.url },
     // Scope is part of the public manifest so external AI agents can see
     // what kind of wiki this is (catalog vs. focused) and apply the same
     // granularity logic when proposing additions through other channels.
-    scope: (fullManifest as { scope?: unknown }).scope ?? null,
+    scope: scope ? Object.fromEntries(Object.entries(scope).filter(([key]) => PUBLIC_SCOPE.includes(key))) : null,
     stats: {
       total_pages: publicPages.length,
       total_words: publicPages.reduce((sum, p) => sum + p.word_count, 0),

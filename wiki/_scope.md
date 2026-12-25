@@ -29,7 +29,7 @@ spinoff_rules:
 in_scope:
   - "CosmicMind's architecture and design decisions (Progressive Disclosure, the manifest, backlinks, TOC sidecars, scope files, auto-publish rules)."
   - "The intellectual lineage: Karpathy's LLM Wiki gist, prior art in LLM-maintained knowledge bases, static-site-generator thinking from the Astro world."
-  - "The project's runtime stack: Astro, TypeScript, tsx, github-slugger, gray-matter."
+  - "The project's runtime stack: Astro, TypeScript, tsx, github-slugger, js-yaml, micromark."
   - "The agent contract (CLAUDE.md) and how a maintaining LLM reads it."
   - "Installation, usage, deployment, and workflow walkthroughs."
   - "Design rationales that ARE NOT yet written down in cosmicmind-plan.md (the wiki is allowed to document drift and new ideas)."
@@ -93,22 +93,15 @@ A concept like "Progressive Disclosure for Machines" is not a
 paragraph inside a larger architecture page — it is a page of its
 own, linked from everywhere it comes up.
 
-## How to fork this into a real content wiki
+## How to start a wiki of your own
 
-The intended pattern is:
+Not by editing this file: `node cosmicmind.mjs init docs-wiki` creates an
+empty wiki with a scope template. Describe there what the wiki is about, what
+granularity it uses, and what belongs in it. The
+[getting started guide](./notes/getting-started.md) has the steps.
 
-1. Fork this repo.
-2. Replace `wiki/_scope.md` with your own scope declaration — what
-   the wiki is about, what granularity it uses, what belongs in it.
-3. Delete or archive the demo pages in `wiki/entities/`,
-   `wiki/concepts/`, `wiki/topics/`, and `wiki/notes/`.
-4. Drop new sources into `raw/inbox/` and let an LLM agent (Claude
-   Code, via `CLAUDE.md`) process them against your new scope.
-5. Run `npm run manifest` → `npm run dev` and watch the wiki grow.
-
-The demo you are reading is one such fork done the other way around:
-instead of replacing the scope with an external subject, it points
-the scope back at the tool itself.
+The demo you are reading is one such wiki whose scope points back at the
+tool itself.
 
 ## Editing this file
 

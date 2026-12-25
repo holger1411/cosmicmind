@@ -1,0 +1,49 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  cli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Generated files match their sources
+        run: |
+          npm run verify:bundle
+          node cosmicmind.mjs manifest
+          git diff --exit-code -- wiki
+      - name: The demo wiki has no defects
+        run: node cosmicmind.mjs check
+      - name: The bundle runs on the oldest supported Node.js
+        run: npx --yes node@20 cosmicmind.mjs check
+
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      # A folder name that contains "wiki", as the paths of a real user might.
+      - uses: actions/checkout@v7
+        with:
+          path: my-wiki
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: my-wiki/site/package-lock.json
+      - run: npm --prefix site ci
+        working-directory: my-wiki
+      - run: npm --prefix site test
+        working-directory: my-wiki
+      - name: Build (includes the link check)
+        working-directory: my-wiki
+        run: npm run build

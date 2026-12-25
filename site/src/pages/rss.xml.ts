@@ -1,10 +1,10 @@
 import rss from '@astrojs/rss';
-import { getCollection } from 'astro:content';
+import { getPublishedPages } from '../lib/pages';
 import type { APIContext } from 'astro';
-import manifest from '../../../wiki/_manifest.json';
+import manifest from '@wiki/_manifest.json';
 
 export async function GET(context: APIContext) {
-  const entries = await getCollection('wiki', (e) => e.data.publish === true);
+  const entries = await getPublishedPages();
 
   // Wikis are not chronological — sort by updated, then created as a fallback.
   // Drop pages with no date at all rather than pinning them to the epoch.

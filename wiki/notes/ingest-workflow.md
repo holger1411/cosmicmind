@@ -16,7 +16,7 @@ aliases:
   - "Ingest"
   - "Ingest workflow"
 created: 2026-04-08
-updated: 2026-04-08
+updated: 2026-12-25
 ---
 
 The **ingest workflow** is the five-stage sequence the maintaining
@@ -63,11 +63,11 @@ The agent runs the
 [Progressive Disclosure](../concepts/progressive-disclosure-for-machines.md)
 loading protocol against the topics of the new source:
 
-1. Read `wiki/_manifest.json`, identify candidate pages by
-   matching the source's topics against page `tags`, `summary`,
-   and `covers`.
-2. Read `wiki/_toc.json` for the 3–10 candidates, filter down to
-   the 2–5 that actually have relevant sections.
+1. Query the manifest with the source's topics
+   (`node cosmicmind.mjs find <words>`) to get candidate pages.
+2. List the sections of the 3–10 candidates
+   (`node cosmicmind.mjs section <page>`), filter down to the 2–5 that
+   actually have relevant ones.
 3. Read the bodies of the 2–5 confirmed candidates.
 
 The point of the 3-stage loading is to avoid blowing out the
@@ -87,8 +87,7 @@ The agent presents to the user:
 3. **Conflicts or outdated info** the agent has spotted — places
    where the new source contradicts what the wiki already says.
 
-The agent then **waits for confirmation** — unless the project has
-auto-propose disabled, in which case Stage 4 happens automatically.
+The agent then **waits for confirmation**.
 
 ### The scope file governs spinoff decisions
 
@@ -121,25 +120,18 @@ Once the proposal is confirmed, the agent:
    - Updated: concepts/bar.md, topics/baz.md
    ```
 
-6. **Runs `npm run manifest`** to regenerate the sidecars.
+6. **Runs `node cosmicmind.mjs manifest`** to regenerate the sidecars,
+   then `check`, and fixes any error it introduced.
 
 ## Stage 5 — Publishing decision
 
-Per the project's publishing rules, the agent checks whether each
-new or updated page may flip to `publish: true`. The rules (from
-`CLAUDE.md`):
-
-1. The user explicitly asked, **or** auto-publish is enabled for
-   the project.
-2. The page has real content, not a stub.
-3. The `sources[]` array has at least one entry.
-4. All outgoing Markdown links point to existing pages.
-5. The page contains no personal or sensitive information.
-
-If auto-publish is enabled and all five checks pass, the agent
-flips `publish: true` without asking. If any check fails, the
-page stays `publish: false` and the agent explains which rule
-blocked it.
+In `site` mode only, the agent publishes the new or updated pages with
+`node cosmicmind.mjs publish <page...>`. The command applies the mechanical
+publishing rules from `CLAUDE.md`: real content, at least one source, no
+broken links, valid frontmatter, no unreviewed capture, nothing that looks
+like a secret. The agent itself judges whether a page contains personal or
+sensitive information. If a rule fails, the page stays a draft and the agent
+explains which one blocked it.
 
 After Stage 5, the agent reports what was changed and offers
 follow-ups: review a specific page, commit the changes, or move
@@ -155,8 +147,8 @@ Specific to the ingest workflow:
 - **Never skip Stage 0** (the scope file read). Improvising
   granularity decisions is the single biggest cause of wiki drift.
 - **Never hand-edit the manifest** to reflect a new page — run
-  `npm run manifest` instead. Hand-edits will be overwritten.
-- **Never auto-publish a page that fails any of the five rules**,
+  `node cosmicmind.mjs manifest` instead. Hand-edits will be overwritten.
+- **Never auto-publish a page that fails any of the rules**,
   even if the user asks. The agent's refusal is part of the
   contract.
 

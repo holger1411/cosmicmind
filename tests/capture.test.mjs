@@ -1,10 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, mkdirSync, readFileSync, existsSync, rmSync, chmodSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadConfig } from '../scripts/lib/config.ts';
 import { capture } from '../scripts/lib/capture.ts';
+import { check } from '../scripts/lib/check.ts';
+import { parseFrontmatter } from '../scripts/lib/frontmatter.ts';
 import { SENTINEL } from '../scripts/lib/capture-guards.ts';
 
 function makeUnit() {
@@ -41,7 +43,7 @@ test('clean run: new page stamped, existing page appended, manifest + log writte
   assert.equal(result.status, 'captured');
   assert.deepEqual(result.created, ['concepts/decision-x.md']);
   assert.deepEqual(result.appended, ['concepts/existing.md']);
-  assert.deepEqual(result.warnings, []);
+  assert.deepEqual(result.warnings, ['redacted 1 secret(s) in the transcript: aws-access-key']);
   const created = readFileSync(join(root, 'wiki', 'concepts', 'decision-x.md'), 'utf-8');
   assert.match(created, /captured: auto/);
   assert.match(created, /captured_from: sess1/);
@@ -108,21 +110,6 @@ test('best-effort: a sentinel violation reverts only that page, other good pages
   assert.ok(existsSync(join(root, 'wiki', 'concepts', 'good.md')));
 });
 
-test('best-effort: writes outside wiki/ are cleaned up, wiki pages are kept', async () => {
-  const root = makeUnit();
-  const cfg = loadConfig(root);
-  const runAgent = async ({ wikiDir }) => {
-    writeFileSync(join(wikiDir, '..', 'raw', 'stray.md'), 'AKIAIOSFODNN7EXAMPLE');
-    writeFileSync(join(wikiDir, 'concepts', 'ok.md'), '---\ntitle: "Ok"\ntype: concept\n---\nbody');
-  };
-  const result = await capture(cfg, opts(root, runAgent));
-  assert.equal(result.status, 'captured');
-  assert.deepEqual(result.created, ['concepts/ok.md']);
-  assert.ok(!existsSync(join(root, 'raw', 'stray.md')), 'stray outside file was cleaned up');
-  assert.ok(existsSync(join(root, 'wiki', 'concepts', 'ok.md')), 'wiki page was kept');
-  assert.ok(result.warnings.some((w) => /cleaned up writes outside/.test(w)));
-});
-
 test('best-effort: a new page missing frontmatter gets minimal frontmatter and is kept', async () => {
   const root = makeUnit();
   const cfg = loadConfig(root);
@@ -180,21 +167,6 @@ test('dry-run does not invoke the agent and writes nothing', async () => {
   assert.ok(!existsSync(join(root, 'wiki', '_manifest.json')));
 });
 
-test('best-effort: a secret written into wiki/assets/ is redacted in place', async () => {
-  const root = makeUnit();
-  const cfg = loadConfig(root);
-  const runAgent = async ({ wikiDir }) => {
-    mkdirSync(join(wikiDir, 'assets'), { recursive: true });
-    writeFileSync(join(wikiDir, 'assets', 'leak.txt'), 'AKIAIOSFODNN7EXAMPLE');
-  };
-  const result = await capture(cfg, opts(root, runAgent));
-  assert.equal(result.status, 'captured');
-  const content = readFileSync(join(root, 'wiki', 'assets', 'leak.txt'), 'utf-8');
-  assert.doesNotMatch(content, /AKIAIOSFODNN7EXAMPLE/);
-  assert.match(content, /\[REDACTED:aws-access-key\]/);
-  assert.ok(result.warnings.some((w) => /redacted secret/.test(w)));
-});
-
 test('macOS cruft (.DS_Store) in the wiki does not trip capture', async () => {
   const root = makeUnit();
   const cfg = loadConfig(root);
@@ -220,4 +192,197 @@ test('a secret-shaped transcript filename is not leaked into captured_from', asy
   const created = readFileSync(join(root, 'wiki', 'concepts', 'y.md'), 'utf-8');
   assert.doesNotMatch(created, /ghp_1234567890abcdefghijklmnopqrstuvwx/);
   assert.match(created, /captured_from: redacted-session/);
+});
+
+const GOOD = '---\ntitle: "Good"\ntype: concept\n---\n\nA fact.';
+const page = (root, rel) => join(root, 'wiki', ...rel.split('/'));
+
+test('isolation: the agent sees a copy, so deletions and other files never reach the wiki', async () => {
+  const root = makeUnit();
+  const image = Buffer.from([0, 255, 254, 137, 80]);
+  mkdirSync(join(root, 'wiki', 'assets'));
+  writeFileSync(page(root, 'assets/p.png'), image);
+  const scope = readFileSync(page(root, '_scope.md'), 'utf-8');
+  const result = await capture(loadConfig(root), opts(root, async ({ wikiDir }) => {
+    assert.ok(!wikiDir.startsWith(root), 'agent must not be given the real wiki');
+    rmSync(join(wikiDir, 'concepts', 'existing.md'));
+    writeFileSync(join(wikiDir, '_scope.md'), 'hijacked');
+    writeFileSync(join(wikiDir, 'evil.js'), 'x');
+    writeFileSync(join(wikiDir, '..', 'stray.md'), 'x');
+    writeFileSync(join(wikiDir, 'concepts', 'good.md'), GOOD);
+  }));
+  assert.deepEqual(result.created, ['concepts/good.md']);
+  assert.ok(existsSync(page(root, 'concepts/existing.md')));
+  assert.equal(readFileSync(page(root, '_scope.md'), 'utf-8'), scope);
+  assert.ok(!existsSync(page(root, 'evil.js')));
+  assert.deepEqual(readFileSync(page(root, 'assets/p.png')), image);
+  assert.equal(result.warnings.length, 5, result.warnings.join('\n'));
+});
+
+test('edits a human makes while the agent runs are kept', async () => {
+  const root = makeUnit();
+  const result = await capture(loadConfig(root), opts(root, async ({ wikiDir }) => {
+    writeFileSync(join(root, 'raw', 'dropped.md'), 'mine');
+    writeFileSync(page(root, 'concepts/existing.md'), '---\ntitle: "Existing"\ntype: concept\n---\n\nHuman prose, edited.\n');
+    writeFileSync(page(root, 'concepts/taken.md'), 'human version');
+    const staged = join(wikiDir, 'concepts', 'existing.md');
+    writeFileSync(staged, readFileSync(staged, 'utf-8') + `\n\n${SENTINEL}\n- fact`);
+    writeFileSync(join(wikiDir, 'concepts', 'taken.md'), GOOD);
+  }));
+  assert.equal(readFileSync(join(root, 'raw', 'dropped.md'), 'utf-8'), 'mine');
+  assert.match(readFileSync(page(root, 'concepts/existing.md'), 'utf-8'), /Human prose, edited\.\n\n<!-- cosmicmind:captured -->\n- fact/);
+  assert.equal(readFileSync(page(root, 'concepts/taken.md'), 'utf-8'), 'human version');
+  assert.deepEqual(result.appended, ['concepts/existing.md']);
+});
+
+test('a nested wiki path works like the default one', async () => {
+  const root = makeUnit();
+  mkdirSync(join(root, 'docs', 'wiki'), { recursive: true });
+  writeFileSync(join(root, 'cosmicmind.config.json'), JSON.stringify({ mode: 'headless', paths: { wiki: 'docs/wiki' } }));
+  const result = await capture(loadConfig(root), opts(root, async ({ wikiDir }) => {
+    mkdirSync(join(wikiDir, 'concepts'), { recursive: true });
+    writeFileSync(join(wikiDir, 'concepts', 'good.md'), GOOD);
+  }));
+  assert.deepEqual(result.created, ['concepts/good.md']);
+  assert.ok(existsSync(join(root, 'docs', 'wiki', 'concepts', 'good.md')));
+});
+
+test('a page with invalid YAML is repaired instead of breaking the wiki', async () => {
+  const root = makeUnit();
+  const result = await capture(loadConfig(root), opts(root, async ({ wikiDir }) => {
+    writeFileSync(join(wikiDir, 'concepts', 'odd.md'), '---\ntitle: a: b\ntype: concept\npublish: true\n---\n\nThe fact.');
+  }));
+  assert.deepEqual(result.created, ['concepts/odd.md']);
+  const { data, error, body } = parseFrontmatter(readFileSync(page(root, 'concepts/odd.md'), 'utf-8'));
+  assert.equal(error, undefined);
+  assert.equal(data.captured, 'auto');
+  assert.equal(data.publish, false);
+  assert.match(body, /The fact\./);
+});
+
+test('redaction touches only what the agent added, not human examples', async () => {
+  const root = makeUnit();
+  const human = '---\ntitle: "Existing"\ntype: concept\n---\n\nExample: DB_PASSWORD=abcdefghij';
+  writeFileSync(page(root, 'concepts/existing.md'), human);
+  await capture(loadConfig(root), opts(root, async ({ wikiDir }) => {
+    writeFileSync(join(wikiDir, 'concepts', 'existing.md'), `${human}\n\n${SENTINEL}\n- key AKIAIOSFODNN7EXAMPLE`);
+  }));
+  const text = readFileSync(page(root, 'concepts/existing.md'), 'utf-8');
+  assert.match(text, /DB_PASSWORD=abcdefghij/);
+  assert.match(text, /key \[REDACTED:aws-access-key\]/);
+});
+
+test('a file name that looks like a secret is not written or logged', async () => {
+  const root = makeUnit();
+  const result = await capture(loadConfig(root), opts(root, async ({ wikiDir }) => {
+    writeFileSync(join(wikiDir, 'concepts', 'AKIAIOSFODNN7EXAMPLE.md'), GOOD);
+    writeFileSync(join(wikiDir, 'concepts', 'good.md'), GOOD);
+  }));
+  assert.deepEqual(result.created, ['concepts/good.md']);
+  assert.doesNotMatch(JSON.stringify(result) + readFileSync(page(root, 'log.md'), 'utf-8'), /AKIAIOSFODNN7EXAMPLE/);
+});
+
+test('the same transcript is captured once, --force repeats it', async () => {
+  const root = makeUnit();
+  const cfg = loadConfig(root);
+  let runs = 0;
+  const agent = async ({ wikiDir }) => writeFileSync(join(wikiDir, 'concepts', `good-${++runs}.md`), GOOD);
+  await capture(cfg, opts(root, agent));
+  const second = await capture(cfg, opts(root, agent));
+  assert.equal(second.status, 'nothing');
+  assert.equal(runs, 1);
+  await capture(cfg, opts(root, agent, { force: true }));
+  assert.equal(runs, 2);
+});
+
+test('capture does not start inside another capture', async () => {
+  const root = makeUnit();
+  process.env.COSMICMIND_CAPTURE = '1';
+  try {
+    const result = await capture(loadConfig(root), opts(root, async () => assert.fail('agent must not run')));
+    assert.equal(result.status, 'skipped');
+  } finally {
+    delete process.env.COSMICMIND_CAPTURE;
+  }
+});
+
+test('a page that only mentions the marker still gets its own', async () => {
+  const root = makeUnit();
+  writeFileSync(page(root, 'concepts/existing.md'), `---\ntitle: "Existing"\ntype: concept\n---\n\nThe marker is \`${SENTINEL}\`.\n`);
+  const cfg = loadConfig(root);
+  await capture(cfg, opts(root, async ({ wikiDir }) => {
+    const file = join(wikiDir, 'concepts', 'existing.md');
+    writeFileSync(file, readFileSync(file, 'utf-8') + `\n${SENTINEL}\n- fact`);
+  }));
+  assert.match(readFileSync(page(root, 'concepts/existing.md'), 'utf-8'), /\n<!-- cosmicmind:captured -->\n- fact/);
+  assert.deepEqual((await check(cfg)).unreviewed, ['concepts/existing']);
+});
+
+test('links in captured text are marked, so the site can leave them out', async () => {
+  const root = makeUnit();
+  await capture(loadConfig(root), opts(root, async ({ wikiDir }) => {
+    writeFileSync(join(wikiDir, 'concepts', 'target.md'), GOOD);
+    const file = join(wikiDir, 'concepts', 'existing.md');
+    writeFileSync(file, readFileSync(file, 'utf-8') + '\n\nSee [target](target.md).');
+  }));
+  const backlinks = JSON.parse(readFileSync(page(root, '_backlinks.json'), 'utf-8'));
+  assert.equal(backlinks['concepts/target'][0].captured, true);
+});
+
+test('one page that cannot be written does not cost the others', async () => {
+  const root = makeUnit();
+  chmodSync(page(root, 'concepts/existing.md'), 0o444);
+  const result = await capture(loadConfig(root), opts(root, async ({ wikiDir }) => {
+    const file = join(wikiDir, 'concepts', 'existing.md');
+    chmodSync(file, 0o644);
+    writeFileSync(file, readFileSync(file, 'utf-8') + '\n\n- fact');
+    writeFileSync(join(wikiDir, 'concepts', 'good.md'), GOOD);
+  }));
+  assert.deepEqual(result.created, ['concepts/good.md']);
+  assert.ok(result.warnings.some((w) => /could not write concepts\/existing\.md/.test(w)));
+});
+
+test('a linked folder does not lead capture out of the wiki', async () => {
+  const root = makeUnit();
+  mkdirSync(join(root, 'outside'));
+  symlinkSync(join(root, 'outside'), page(root, 'notes'));
+  const result = await capture(loadConfig(root), opts(root, async ({ wikiDir }) => {
+    mkdirSync(join(wikiDir, 'notes'));
+    writeFileSync(join(wikiDir, 'notes', 'n.md'), GOOD);
+  }));
+  assert.deepEqual(result.created, []);
+  assert.ok(!existsSync(join(root, 'outside', 'n.md')));
+});
+
+test('unusual but valid frontmatter ends up readable, captured and unpublished', async () => {
+  const root = makeUnit();
+  const styles = {
+    'quoted.md': '---\n"title": "N"\ntype: note\n"publish": true\n---\nThe fact.',
+    'flow.md': '---\n{title: N, type: note, publish: true}\n---\nThe fact.',
+    'empty.md': '---\n---\nThe fact.',
+  };
+  const result = await capture(loadConfig(root), opts(root, async ({ wikiDir }) => {
+    for (const [name, text] of Object.entries(styles)) writeFileSync(join(wikiDir, 'concepts', name), text);
+  }));
+  assert.equal(result.created.length, 3, result.warnings.join('\n'));
+  for (const name of Object.keys(styles)) {
+    const { data, error, body } = parseFrontmatter(readFileSync(page(root, `concepts/${name}`), 'utf-8'));
+    assert.equal(error, undefined, name);
+    assert.deepEqual([data.captured, data.publish], ['auto', false], name);
+    assert.match(body, /The fact\./);
+  }
+});
+
+test('a page swapped for a link while the agent runs is not written through', async () => {
+  const root = makeUnit();
+  const outside = join(root, 'outside.md');
+  const original = readFileSync(page(root, 'concepts/existing.md'), 'utf-8');
+  const result = await capture(loadConfig(root), opts(root, async ({ wikiDir }) => {
+    writeFileSync(outside, original);
+    rmSync(page(root, 'concepts/existing.md'));
+    symlinkSync(outside, page(root, 'concepts/existing.md'));
+    writeFileSync(join(wikiDir, 'concepts', 'existing.md'), `${original}\n\n- fact`);
+  }));
+  assert.deepEqual(result.appended, []);
+  assert.equal(readFileSync(outside, 'utf-8'), original);
 });

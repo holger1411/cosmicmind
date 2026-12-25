@@ -35,3 +35,8 @@ test('DEFAULT_CONTRACT is generated from capture-contract.md (single source of t
     'capture-contract-default.ts is stale — run `npm run build:cli` to regenerate it from capture-contract.md',
   );
 });
+
+test('the contract that init writes is generated from CLAUDE.md', async () => {
+  const { AGENT_CONTRACT } = await import('../scripts/lib/agent-contract-default.ts');
+  assert.strictEqual(AGENT_CONTRACT, readFileSync(resolve(repoRoot, 'CLAUDE.md'), 'utf-8'), 'run `npm run build:cli`');
+});

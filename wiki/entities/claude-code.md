@@ -13,7 +13,7 @@ covers:
 aliases:
   - "Claude Code CLI"
 created: 2026-04-08
-updated: 2026-06-11
+updated: 2026-12-25
 sources:
   - type: url
     title: "Claude Code"
@@ -30,7 +30,7 @@ abstractly in
 concretely in `CLAUDE.md`. Claude Code reads the agent contract,
 follows the Progressive Disclosure loading protocol, ingests new
 sources from `raw/inbox/`, writes pages in `wiki/`, runs
-`npm run manifest`, and appends log entries. CosmicMind's design does
+`node cosmicmind.mjs manifest`, and appends log entries. CosmicMind's design does
 not strictly require Claude Code specifically — any LLM agent with
 comparable tool use and file-access capabilities could execute the
 contract — but Claude Code is the reference implementation the
@@ -52,7 +52,7 @@ Three capabilities that make CosmicMind's workflow possible:
   directly via dedicated tools (`Read`, `Edit`, `Write`), not just
   through a terminal.
 - **Running commands in place.** `Bash` execution lets the agent run
-  `npm run manifest`, `git status`, etc. without handing control
+  `node cosmicmind.mjs manifest`, `git status`, etc. without handing control
   back to a human.
 - **Persistent session context.** The session carries enough state
   across many tool calls that a multi-stage workflow (manifest scan
@@ -112,7 +112,7 @@ can — but you will need to:
 1. Rewrite or translate `CLAUDE.md` to that agent's tool vocabulary.
 2. Make sure the agent has file-level tool use comparable to
    `Read`/`Edit`/`Write`.
-3. Give it a way to run `npm run manifest`.
+3. Give it a way to run `node cosmicmind.mjs manifest`.
 
 Everything else transfers unchanged.
 

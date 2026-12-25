@@ -220,8 +220,8 @@
     },
     {
       "level": 2,
-      "slug": "the-onoutof_scope-policy",
-      "text": "The onoutof_scope policy"
+      "slug": "the-on_out_of_scope-policy",
+      "text": "The on_out_of_scope policy"
     },
     {
       "level": 2,
@@ -232,6 +232,23 @@
       "level": 2,
       "slug": "connections",
       "text": "Connections"
+    }
+  ],
+  "concepts/session-capture": [
+    {
+      "level": 2,
+      "slug": "quick-reference",
+      "text": "Quick Reference"
+    },
+    {
+      "level": 2,
+      "slug": "why-a-copy",
+      "text": "Why a copy"
+    },
+    {
+      "level": 2,
+      "slug": "why-review",
+      "text": "Why review"
     }
   ],
   "entities/andrej-karpathy": [
@@ -390,6 +407,11 @@
     },
     {
       "level": 2,
+      "slug": "captured-knowledge",
+      "text": "Captured knowledge"
+    },
+    {
+      "level": 2,
       "slug": "operations-reference",
       "text": "Operations reference"
     },
@@ -417,43 +439,33 @@
     },
     {
       "level": 2,
-      "slug": "installation",
-      "text": "Installation"
-    },
-    {
-      "level": 2,
-      "slug": "first-run",
-      "text": "First run"
-    },
-    {
-      "level": 2,
-      "slug": "scripts-reference",
-      "text": "Scripts reference"
-    },
-    {
-      "level": 2,
-      "slug": "replacing-the-demo-with-your-own-content",
-      "text": "Replacing the demo with your own content"
+      "slug": "your-own-wiki",
+      "text": "Your own wiki"
     },
     {
       "level": 3,
-      "slug": "1-rewrite-wiki_scopemd",
-      "text": "1. Rewrite wiki/_scope.md"
+      "slug": "1-describe-the-wiki",
+      "text": "1. Describe the wiki"
     },
     {
       "level": 3,
-      "slug": "2-archive-or-delete-the-demo-pages",
-      "text": "2. Archive or delete the demo pages"
+      "slug": "2-ingest-a-first-source",
+      "text": "2. Ingest a first source"
     },
     {
       "level": 3,
-      "slug": "3-start-ingesting",
-      "text": "3. Start ingesting"
+      "slug": "3-keep-what-sessions-decide",
+      "text": "3. Keep what sessions decide"
     },
     {
       "level": 2,
-      "slug": "headless-vs-site-mode",
-      "text": "Headless vs. site mode"
+      "slug": "this-demo-as-a-website",
+      "text": "This demo as a website"
+    },
+    {
+      "level": 2,
+      "slug": "commands",
+      "text": "Commands"
     },
     {
       "level": 2,
@@ -472,13 +484,13 @@
     },
     {
       "level": 3,
-      "slug": "the-manifest-is-empty",
-      "text": "The manifest is empty"
+      "slug": "check-or-manifest-says-a-page-is-unreadable",
+      "text": "check or manifest says a page is unreadable"
     },
     {
       "level": 3,
-      "slug": "the-site-renders-but-links-are-broken",
-      "text": "The site renders but links are broken"
+      "slug": "a-link-shows-up-as-plain-text-on-the-website",
+      "text": "A link shows up as plain text on the website"
     },
     {
       "level": 3,

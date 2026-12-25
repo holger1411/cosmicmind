@@ -1,37 +1,29 @@
 #!/usr/bin/env node
+// npm run dev | build, depending on the mode in cosmicmind.config.json.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-function findConfig(start) {
-  let dir = resolve(start);
-  for (;;) {
-    const c = join(dir, 'cosmicmind.config.json');
-    if (existsSync(c)) return c;
-    const parent = dirname(dir);
-    if (parent === dir) throw new Error(`cosmicmind.config.json not found (walked up from ${start})`);
-    dir = parent;
+const root = fileURLToPath(new URL('..', import.meta.url));
+const task = process.argv[2];
+if (!['dev', 'build'].includes(task)) throw new Error('Usage: run-mode.mjs <dev|build>');
+
+const { mode } = JSON.parse(readFileSync(join(root, 'cosmicmind.config.json'), 'utf-8'));
+const run = (command, args) => {
+  try {
+    execFileSync(command, args, { cwd: root, stdio: 'inherit', shell: process.platform === 'win32' });
+  } catch (err) {
+    process.exit(err.status ?? 1); // the command has already said what is wrong
   }
-}
+};
 
-const task = process.argv[2]; // 'dev' | 'build'
-if (!task) throw new Error('Usage: run-mode.mjs <dev|build>');
-const cfg = JSON.parse(readFileSync(findConfig(process.cwd()), 'utf-8'));
-const mode = cfg.mode === 'site' ? 'site' : 'headless';
-
-if (!existsSync('cosmicmind.mjs')) {
-  throw new Error("cosmicmind.mjs not found — run 'npm run build:cli' first.");
-}
-
-// Always refresh sidecars first (works in both modes).
-execFileSync('node', ['cosmicmind.mjs', 'manifest'], { stdio: 'inherit' });
-
-if (mode !== 'site') {
+if (mode === 'site') {
+  run('npm', ['--prefix', 'site', 'run', task]); // refreshes the sidecars itself
+} else {
+  run('node', ['cosmicmind.mjs', 'manifest']);
   console.log(
-    `Headless mode: skipping Astro ${task}. Run 'npm run add-site' to enable the website.`,
+    `\nHeadless mode: there is no website to ${task === 'dev' ? 'serve' : 'build'}.\n` +
+      "Run 'npm run add-site' to switch it on, then this command again.",
   );
-  process.exit(0);
 }
-
-// Assumes a POSIX environment (macOS/Linux); `npm` is the binary, not npm.cmd.
-execFileSync('npm', ['--prefix', 'site', 'run', task], { stdio: 'inherit' });

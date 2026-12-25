@@ -3,7 +3,7 @@ import '../styles/global.css';
 // Static import: Vite inlines the manifest at build time. The site title
 // comes from the wiki's _scope.md (parsed by the manifest generator) and
 // falls back to a generic name if no scope file exists yet.
-import manifest from '../../../wiki/_manifest.json';
+import manifest from '@wiki/_manifest.json';
 
 interface Props {
   title: string;
@@ -19,6 +19,7 @@ const fullTitle = title === siteTitle ? title : `${title} · ${siteTitle}`;
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{fullTitle}</title>
     {description && <meta name="description" content={description} />}
@@ -34,20 +35,21 @@ const fullTitle = title === siteTitle ? title : `${title} · ${siteTitle}`;
   </head>
   <body class="bg-white text-gray-900 font-display antialiased">
     <header class="border-b border-gray-200">
-      <nav class="mx-auto max-w-3xl px-6 py-4 flex items-center gap-6 text-sm">
+      <nav class="mx-auto max-w-3xl px-6 py-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
         <a href="/" class="font-semibold text-brand-700 hover:text-brand-900">
           {siteTitle}
         </a>
         <a href="/all/" class="text-ink-muted hover:text-gray-900">All pages</a>
-        <a href="/rss.xml" class="text-ink-muted hover:text-gray-900">RSS</a>
-        <a href="/manifest.json" class="text-ink-muted hover:text-gray-900">Manifest</a>
+        <a href="/tags/" class="text-ink-muted hover:text-gray-900">Tags</a>
+        <a href="/search/" class="text-ink-muted hover:text-gray-900">Search</a>
       </nav>
     </header>
     <slot />
     <footer class="mt-16 border-t border-gray-200">
       <div class="mx-auto max-w-3xl px-6 py-6 text-sm text-ink-muted">
         Built with <a href="https://astro.build" class="wiki-link">Astro</a> ·
-        MIT License · <a href="/manifest.json" class="wiki-link">manifest.json</a>
+        MIT License · <a href="/rss.xml" class="wiki-link">RSS</a> ·
+        <a href="/manifest.json" class="wiki-link">manifest.json</a>
       </div>
     </footer>
   </body>

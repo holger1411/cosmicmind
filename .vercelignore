@@ -1,6 +1,3 @@
-# Raw sources are not needed for the site build — keep them out of Vercel
-raw/
-
 # Obsidian vault state
 .obsidian/
 .trash/

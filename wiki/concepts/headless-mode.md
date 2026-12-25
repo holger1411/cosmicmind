@@ -1,13 +1,13 @@
 ---
 title: "Headless Mode"
-publish: false
+publish: true
 type: concept
 tags: [architecture, protocol, authoring]
 summary: "CosmicMind's two operating modes — an embeddable headless docs layer and the optional Astro website — selected by cosmicmind.config.json."
 covers: [cosmicmind-config, add-site, mode-switch, embeddable-docs]
 aliases: ["Headless CosmicMind", "Docs-only mode"]
 created: 2026-05-31
-updated: 2026-06-11
+updated: 2026-12-25
 sources:
   - type: local
     title: "Headless Mode design spec"
@@ -30,13 +30,14 @@ agent-navigable documentation layer — see the
 - In headless mode the `publish` flag and all Publishing Rules are **inert**; the sidecars are still generated, for the agent.
 - The generator ships as one bundled, dependency-free file (`cosmicmind.mjs`) — headless mode needs no `npm install`.
 - Paths resolve from the config, so the same unit works standalone or embedded as a subfolder in a host repo.
-- `npm run add-site` switches to `site` mode: flips every page to `publish: true`, runs a non-blocking health check, regenerates sidecars.
+- `node cosmicmind.mjs init docs-wiki` creates a headless wiki inside any repository.
+- `node cosmicmind.mjs add-site` switches to `site` mode and publishes the wiki, except unreviewed captures and pages with secret-shaped text. `--dry-run` shows the list first.
 
 ## The mode switch
 
 A `cosmicmind.config.json` file at the unit root declares the mode
-(`headless` or `site`), the content paths, and whether the site layer is
-enabled. Tooling and the maintaining agent both read it. Because the
+(`headless` or `site`), the content paths, and optionally `site.url`, the
+public address. Tooling and the maintaining agent both read it. Because the
 generator resolves its paths from this file (not from a repo root), the
 identical unit works as a standalone repo or as a `docs-wiki/` subfolder
 in someone else's project, without colliding with the host `package.json`.
@@ -50,9 +51,15 @@ dependencies is the optional website.
 
 ## Becoming a website
 
-Running `npm run add-site` flips the config to `site` mode, marks every
-page `publish: true` (publishing is the explicit intent of the switch),
-runs a non-blocking health check, regenerates the sidecars, and prints
-the two commands that start Astro. A headless wiki is forward-compatible:
+Running `node cosmicmind.mjs add-site` marks the pages `publish: true`
+(publishing is the explicit intent of the switch), flips the config to
+`site` mode, regenerates the sidecars, runs a non-blocking health check, and
+prints the two commands that start Astro. Pages written by
+[session capture](./session-capture.md) that nobody has reviewed stay drafts,
+and so do pages containing something that looks like a secret. Because a
+headless wiki is often internal, look at `add-site --dry-run` first;
+`--keep-drafts` switches the mode without publishing anything. The renderer
+lives in the `site/` folder of the CosmicMind repository; a wiki made with
+`init` needs a copy of it before the switch. A headless wiki is forward-compatible:
 pages already carry the full frontmatter the renderer expects, so no
 content migration is needed.

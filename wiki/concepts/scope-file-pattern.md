@@ -23,12 +23,12 @@ updated: 2026-06-11
 sources:
   - type: url
     title: "wiki/_scope.md (this wiki)"
-    url: "./_scope.md"
+    url: "https://github.com/holger1411/cosmicmind/blob/main/wiki/_scope.md"
     authors: ["CosmicMind contributors"]
     accessed: 2026-04-08
   - type: url
     title: "CLAUDE.md — Stage 0 section"
-    url: "./CLAUDE.md"
+    url: "https://github.com/holger1411/cosmicmind/blob/main/CLAUDE.md"
     authors: ["CosmicMind contributors"]
     accessed: 2026-04-08
 ---

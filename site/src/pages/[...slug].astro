@@ -1,10 +1,11 @@
 ---
-import { getCollection, render } from 'astro:content';
+import { render } from 'astro:content';
+import { getPublishedPages } from '../lib/pages';
 import Wiki from '../layouts/Wiki.astro';
 
 export async function getStaticPaths() {
   // Only published pages are rendered.
-  const entries = await getCollection('wiki', (e) => e.data.publish === true);
+  const entries = await getPublishedPages();
   return entries.map((entry) => ({
     params: { slug: entry.id },
     props: { entry },
@@ -12,9 +13,9 @@ export async function getStaticPaths() {
 }
 
 const { entry } = Astro.props;
-const { Content } = await render(entry);
+const { Content, headings } = await render(entry);
 ---
 
-<Wiki entry={entry}>
+<Wiki entry={entry} headings={headings}>
   <Content />
 </Wiki>

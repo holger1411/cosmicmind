@@ -14,9 +14,8 @@ exact workflows to follow. Treat it as normative.
 - You ignore `site/` entirely — that's a build tool managed by the human.
 - You never hand-edit the generated files — `wiki/_manifest.json`,
   `wiki/_backlinks.json`, `wiki/_toc.json`, or the bundled
-  `cosmicmind.mjs` — they are produced by `npm run manifest` /
-  `npm run build:cli` and tracked as `linguist-generated` in
-  `.gitattributes`.
+  `cosmicmind.mjs` — they are produced by `node cosmicmind.mjs manifest`
+  and, in the CosmicMind repository itself, `npm run build:cli`.
 
 ## Directory structure
 
@@ -80,7 +79,8 @@ the operating **mode**:
   Rules and Stage 5 apply exactly as written.
 
 Progressive Disclosure (the three stages below) is **mode-independent**.
-If `cosmicmind.config.json` is absent, assume `headless`.
+If `cosmicmind.config.json` is absent, this folder is not a wiki yet:
+`node cosmicmind.mjs init <dir>` creates one.
 
 ## Core principle: Progressive Disclosure Loading (3 stages)
 
@@ -95,15 +95,23 @@ manifest for you, so you never load entries you don't need:
 
 ```bash
 node cosmicmind.mjs find --tag astro                  # by tag (repeatable, ANDed)
-node cosmicmind.mjs find --type entity --query "ingest"   # type + free text
-node cosmicmind.mjs find --query "quick reference" --json # full entries as JSON
+node cosmicmind.mjs find ingest workflow              # words, best match first
+node cosmicmind.mjs find ingest --type entity --json  # filters, full entries
 ```
 
-`--query` matches case-insensitively across `id`, `title`, `summary`,
-`covers`, and `aliases`. The default output is one compact line per hit
+Every word must occur in a page's `title`, `aliases`, `id`, `tags`,
+`covers`, `summary`, or headings. If no page has them all, you get the best
+partial matches and a note on stderr saying so. The default output is one compact line per hit
 (id, type, title, summary, tags) — usually all you need to pick
 candidates. Reserve the full `wiki/_manifest.json` read for tasks that
 genuinely need the whole picture (lint, stats, tag-vocabulary work).
+
+Entries marked `(unreviewed capture)` (`captured: true` in the manifest)
+were written automatically and nobody has checked them. Use them, but say so
+when an answer rests on one.
+
+To see what links to a page, for example before renaming it:
+`node cosmicmind.mjs backlinks entities/astro`.
 
 Reading the manifest gives you the relevance signals for
 every page in the wiki without touching any body:
@@ -253,7 +261,7 @@ author: "Author Name"       # Optional
 sources:                    # Required before publish: true
   - type: url               # url | paper | book | local | video | other
     title: "Source Title"
-    url: "https://..."
+    url: "https://..."      # http(s) only; use local_id for files
     authors: ["Author Name"]
     accessed: 2026-04-07
 ---
@@ -285,8 +293,8 @@ Every `entity`, `concept`, and `topic` page follows this body layout
    read *nothing else* on the page.
 3. Further `##` sections as the content requires.
 
-The Quick Reference is what makes the cheap `Grep`-based read in
-Stage 3 possible — treat it as a contract, not decoration.
+The Quick Reference is what makes the cheapest read in Stage 3
+possible — treat it as a contract, not decoration.
 
 ## Tag conventions
 
@@ -331,10 +339,10 @@ clean body content. Move or delete the original from `inbox/`.
 
 ### Stage 2: Load wiki context (Progressive Disclosure)
 
-1. Run `npm run manifest` to ensure `_manifest.json` is fresh.
+1. Run `node cosmicmind.mjs manifest` to ensure the sidecars are fresh.
 2. Identify relevant tags from the source content, then query for
    candidates instead of reading the whole manifest:
-   `node cosmicmind.mjs find --tag <tag> --query "<keyword>"`.
+   `node cosmicmind.mjs find <keywords> --tag <tag>`.
    Narrow by `summary` / `covers` keywords to 2–5 candidate pages.
 3. Read the bodies of those 2–5 pages with the `Read` tool.
 
@@ -375,7 +383,8 @@ Wait for confirmation. Do not proceed automatically.
   - Updated: concepts/bar.md, topics/baz.md
   ```
 
-- Run `npm run manifest` to regenerate the index files.
+- Run `node cosmicmind.mjs manifest` to regenerate the index files, then
+  `node cosmicmind.mjs check` and fix any error you introduced.
 
 ### Stage 5: Publishing decision
 
@@ -384,11 +393,17 @@ Wait for confirmation. Do not proceed automatically.
 > publish/draft distinction — skip this stage entirely and do not touch
 > `publish` flags.
 
-**Project-owner override (2026-04-08):** New or updated wiki pages
-should be **auto-published** (`publish: true`) as long as all the
-Publishing Rules below are satisfied. Do not wait for explicit user
-confirmation on the publish flag. If a Publishing Rule fails, leave
-the page as `publish: false` and tell the user which rule blocked it.
+New or updated pages are **published automatically** as long as the
+Publishing Rules below are satisfied. Do not wait for a separate
+confirmation. Use the CLI, which enforces the mechanical rules and says
+exactly what is missing:
+
+```bash
+node cosmicmind.mjs publish entities/foo concepts/bar   # --dry-run to test
+```
+
+If it refuses a page, leave the page as `publish: false` and tell the user
+which rule blocked it.
 
 After auto-publishing, still inform the user what was changed and
 offer the follow-ups:
@@ -402,29 +417,48 @@ offer the follow-ups:
 > **Mode gate:** `site` mode only. In `headless` mode the `publish` flag
 > is inert; these rules do not apply.
 
-These rules remain mandatory — auto-publish just removes the
-confirmation step, not the checks. Only set `publish: true` if ALL of
-these hold:
+A page may only be published if ALL of these hold. The `publish` command
+checks 1 to 5; rule 6 needs your judgement before you run it.
 
-1. The user explicitly asked you to publish it.
-2. The page has real content (not just a stub).
-3. The `sources` array contains at least one entry.
-4. All outgoing markdown links point to existing pages (otherwise the
-   published page would have broken links on the public site).
-5. The page does not contain personal or sensitive information.
+1. The page has real content (not just a stub).
+2. The `sources` array contains at least one entry.
+3. All outgoing markdown links point to existing pages or files.
+4. The frontmatter is valid for the site.
+5. It is not an unreviewed capture, and holds nothing that looks like a
+   secret.
+6. The page does not contain personal or sensitive information.
 
 If any check fails, refuse to publish and explain why.
 
 ## Switching a headless wiki to a website
 
 When the human wants to publish a previously headless wiki, they (or you,
-on request) run `npm run add-site`. That command flips
-`cosmicmind.config.json` to `site` mode, sets `publish: true` on **every**
-page (publishing is the whole point of the switch), runs a non-blocking
-health check (it warns about broken links / missing sources but never
-blocks), regenerates the sidecars, and prints the two commands that
-install and start Astro. After that point, `site`-mode rules apply to all
-future work.
+on request) run `node cosmicmind.mjs add-site`. It publishes the wiki
+(publishing is the whole point of the switch): every page gets
+`publish: true`, **except** unreviewed captures and pages with text that
+looks like a secret, which become or stay drafts and are listed. Then it switches
+`cosmicmind.config.json` to `site` mode, regenerates the sidecars, and
+prints a non-blocking health check and the commands that start Astro.
+
+Always show the human `add-site --dry-run` first: a headless wiki is often
+internal, and the list is their chance to object. `--keep-drafts` switches
+the mode without publishing anything. After that point, `site`-mode rules
+apply to all future work.
+
+## Captured knowledge
+
+`node cosmicmind.mjs capture --transcript <file>` lets a separate agent turn
+a finished session into wiki pages (see `capture-contract.md`). Its output is
+a proposal:
+
+- New pages carry `captured: auto` and `publish: false`.
+- Additions to existing pages stand below a line that reads
+  `<!-- cosmicmind:captured -->`. The website ends a page at that line.
+
+Reviewing is a human decision. When the user approves a page, delete its
+`captured`, `captured_at`, `captured_from` and `capture_confidence` lines;
+for an addition, move the facts into the right section and delete the marker.
+Never remove these marks on your own.
 
 ## Contradictions Ledger
 
@@ -466,11 +500,17 @@ Resolving an entry is always a user decision, never an autonomous one.
 
 Run a health check:
 
-1. Run `node cosmicmind.mjs check`. The CLI implements the mechanical
-   checks deterministically — do NOT re-derive them by reading the
-   manifest yourself:
-   - **broken-links** — outgoing markdown links to pages that don't
-     exist. Always critical.
+1. Run `node cosmicmind.mjs check` (`--json` for structured output). The
+   CLI implements the mechanical checks deterministically — do NOT
+   re-derive them by reading the manifest yourself. **Errors** (exit code 1)
+   are defects:
+   - **unreadable frontmatter** — invalid YAML, by page.
+   - **broken-links** — links to pages or files that don't exist.
+   - **(site mode only)** frontmatter that would stop the site build.
+
+   **Warnings** (exit code 0, or 1 with `--strict`) are advisory:
+   - **missing headings** — `page.md#anchor` where the anchor is gone.
+   - **captured text to review** — see "Captured knowledge".
    - **missing-quick-ref** — `entity`/`concept`/`topic` pages without
      a `## Quick Reference` section (`notes/` exempt).
    - **quick-ref-bloat** — Quick Reference longer than 10 lines →
@@ -484,8 +524,8 @@ Run a health check:
      kebab-case violations.
    - **open-contradictions** — count of ledger entries with
      `Status: open`.
-   - **(site mode only)** published pages linking to drafts;
-     published pages without sources.
+   - **(site mode only)** published pages linking to drafts or to files
+     the site does not serve; published pages without sources.
 2. Add the judgment-only checks the CLI cannot do: near-synonym tags
    beyond mechanical detection (e.g. `film` vs `movie`), pages that
    drifted out of scope under the current `_scope.md`, open
@@ -513,12 +553,14 @@ Run a health check:
 - Delete or rewrite `wiki/log.md` entries (append-only).
 - Create wiki pages without frontmatter.
 - Hand-edit `wiki/_manifest.json`, `wiki/_backlinks.json`, `wiki/_toc.json`,
-  or the bundled `cosmicmind.mjs` (regenerate via `npm run manifest` /
-  `npm run build:cli`).
+  or the bundled `cosmicmind.mjs` (regenerate via
+  `node cosmicmind.mjs manifest`).
 - Add tags that violate the normalisation rules.
 - Load full wiki page bodies before reading the manifest.
 - Silently overwrite a claim that contradicts existing wiki content —
   park the conflict in `wiki/_contradictions.md` and ask.
+- Approve captured text (delete `captured: auto` or the capture marker)
+  without an explicit user decision.
 - Resolve a contradictions-ledger entry without an explicit user decision.
 - Create an `entity`/`concept`/`topic` page without a `## Quick Reference`
   section.

@@ -1,5 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { redact, scan } from '../scripts/lib/secret-filter.ts';
 
 const SAMPLES = {
@@ -12,6 +15,14 @@ const SAMPLES = {
   'bearer': 'Bearer abcdef1234567890XYZ',
   'connection-string': 'postgres://admin:s3cr3tpw@db.example.com:5432/app',
   'env-secret': 'API_SECRET=supersecretvalue123',
+  'anthropic-key': 'sk-ant-api03-abcdefghijklmnopqrstuvwx',
+  // In two parts, so that GitHub's push protection does not take it for a real one.
+  'stripe-key': 'sk_' + 'live_abcdefghijklmnopqrstuvwx',
+  'gitlab-token': 'glpat-abcdefghijklmnopqrst',
+  'npm-token': 'npm_abcdefghijklmnopqrstuvwxyz0123456789',
+  'huggingface-token': 'hf_abcdefghijklmnopqrstuvwxyz012345',
+  'basic-auth': 'Authorization: Basic dXNlcjpwYXNzd29yZA==',
+  'assigned-secret': '"api_key": "abcdefghijkl"',
 };
 
 for (const [name, sample] of Object.entries(SAMPLES)) {
@@ -43,4 +54,71 @@ test('redact reports the hits it removed', () => {
   const { hits } = redact('token ghp_1234567890abcdefghijklmnopqrstuvwx done');
   assert.equal(hits.length, 1);
   assert.equal(hits[0].name, 'github-token');
+});
+
+test('variants that once slipped through', () => {
+  for (const sample of [
+    'sk-proj-abcdefghijklmnopqrstuvwx',
+    'ASIAIOSFODNN7EXAMPLE',
+    'Authorization: Bearer abcdefghijklmnopqrst',
+    'PASSWORD=abcdefghijk',
+    'TOKEN=abcdefghijk',
+    'DB_PASS=supersecret1',
+    'db_password=hunter2hunter2',
+    'password: hunter2hunter2',
+    'https://user:hunter22@host.example/x',
+    '-----BEGIN ENCRYPTED PRIVATE KEY-----\nMIIE',
+  ]) {
+    const { text } = redact(`a ${sample} z`);
+    assert.match(text, /\[REDACTED:/, sample);
+    assert.doesNotMatch(text, /abcdefghijk|supersecret|hunter2|MIIE|IOSFODNN7/, sample);
+  }
+  // A quoted value goes as a whole, not up to its first space.
+  assert.equal(redact('API_SECRET="one-long-word two words"').text, '[REDACTED:env-secret]');
+});
+
+test('redacting twice changes nothing', () => {
+  const once = redact('API_SECRET=supersecretvalue123 and password: hunter2hunter2').text;
+  assert.deepEqual(redact(once), { text: once, hits: [] });
+});
+
+test('the documentation of this project contains no false positives', () => {
+  const root = resolve(fileURLToPath(new URL('.', import.meta.url)), '..');
+  const files = readdirSync(join(root, 'wiki'), { recursive: true }).filter((f) => f.endsWith('.md'));
+  for (const f of [...files.map((f) => join('wiki', f)), 'README.md', 'CLAUDE.md']) {
+    assert.deepEqual(scan(readFileSync(join(root, f), 'utf-8')), [], f);
+  }
+  for (const prose of ['password: required', 'The token: see docs', 'tokens = budget', 'max_tokens: 200000000'])
+    assert.deepEqual(scan(prose), [], prose);
+});
+
+test('overlapping secrets go as a whole', () => {
+  const url = 'postgres://app:hunter22@db.example/x?key=AKIAIOSFODNN7EXAMPLE';
+  assert.equal(redact(`a ${url} z`).text, 'a [REDACTED:connection-string] z');
+  // The same after an earlier pass that knew only the inner one.
+  assert.doesNotMatch(redact('postgres://app:hunter22@db.example/x?key=[REDACTED:aws-access-key]').text, /hunter22/);
+});
+
+test('names in camelCase and YAML style', () => {
+  for (const sample of ['dbPassword: "S3cretPassw0rd"', 'jwtSecret = "S3cretPassw0rd"', 'secret_key: "S3cretPassw0rd"', 'API_TOKEN: S3cretPassw0rd', 'token: "S3cretPassw0rd"'])
+    assert.doesNotMatch(redact(sample).text, /S3cret/, sample);
+});
+
+test('text about secrets stays readable', () => {
+  for (const prose of [
+    'We use Bearer authentication for the gateway.',
+    'It starts with `-----BEGIN PRIVATE KEY-----` and the parser splits there. More text.',
+    'A line -----BEGIN PRIVATE KEY-----\n\nis followed by base64.',
+  ])
+    assert.equal(redact(prose).text, prose);
+});
+
+test('a key that was cut off is still removed', () => {
+  const { text } = redact('-----BEGIN RSA PRIVATE KEY-----\nProc-Type: 4,ENCRYPTED\n\nMIIEowIBAAKCAQEA\nabcd1234');
+  assert.doesNotMatch(text, /MIIE|abcd1234/);
+});
+
+test('numbered and plural names, and values with quotes in them', () => {
+  for (const sample of ['API_KEY2=S3cretPassw0rd', 'SECRETS=S3cretPassw0rd', 'DB_PASSWORD1=S3cretPassw0rd', 'password2: S3cretPassw0rd', 'api_keys: "S3cretPassw0rd"', `API_TOKEN=ab"S3cretPassw0rd`, `password: ab'S3cretPassw0rd`])
+    assert.doesNotMatch(redact(sample).text, /S3cret/, sample);
 });
