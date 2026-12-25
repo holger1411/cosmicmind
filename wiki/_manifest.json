@@ -1,6 +1,6 @@
 {
-  "$schema": "https://cosmicmind.dev/manifest-schema.json",
-  "generated": "2026-12-25T07:30:22.577Z",
+  "$schema": "https://cosmicmind-wiki.vercel.app/manifest.schema.json",
+  "generated": "2026-12-25T16:43:04.210Z",
   "site": {
     "title": "CosmicMind — Documentation & Demo Wiki",
     "description": "This wiki is a self-referential instance of CosmicMind itself. It documents the project's architecture, influences, dependencies, workflows, and usage — and it ships as the demo content that a freshly cloned repo renders out of the box. A reader who walks through the pages learns how CosmicMind works by watching CosmicMind work.",

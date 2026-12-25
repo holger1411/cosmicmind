@@ -27,7 +27,7 @@ hand-edit the manifest.
 
 ```jsonc
 {
-  "$schema": "https://cosmicmind.dev/manifest-schema.json",
+  "$schema": "https://cosmicmind-wiki.vercel.app/manifest.schema.json",
   "generated": "2026-04-08T…",
   "site":  { "title": …, "description": …, "url": … },
   "scope": { /* the full wiki/_scope.md frontmatter, inlined */ },

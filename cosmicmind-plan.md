@@ -691,7 +691,7 @@ Die Analogie zu Wikipedia: Wikipedia hat einen RSS-Feed für "Recent Changes" un
 
 ```json
 {
-  "$schema": "https://cosmicmind.dev/manifest-schema.json",
+  "$schema": "https://cosmicmind-wiki.vercel.app/manifest.schema.json",
   "generated": "2026-04-07T14:30:00Z",
   "site": {
     "title": "My Knowledge Base",
@@ -1009,7 +1009,7 @@ async function generateManifest() {
   }
   
   const manifest = {
-    $schema: 'https://cosmicmind.dev/manifest-schema.json',
+    $schema: 'https://cosmicmind-wiki.vercel.app/manifest.schema.json',
     generated: new Date().toISOString(),
     site: {
       title: process.env.SITE_TITLE || 'My Knowledge Base',

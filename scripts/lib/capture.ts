@@ -96,7 +96,12 @@ const defaultRunAgent: RunAgent = ({ contract, transcript, wikiDir, env }) =>
       stdio: ['pipe', 'inherit', 'inherit'],
       signal: ac.signal,
     });
-    child.on('error', (err) => { clearTimeout(timer); reject(err); });
+    child.on('error', (err: NodeJS.ErrnoException) => {
+      clearTimeout(timer);
+      if (err.code === 'ENOENT') reject(new Error('the `claude` command was not found; capture needs Claude Code (https://claude.com/claude-code)'));
+      else if (err.name === 'AbortError') reject(new Error(`claude did not finish within ${AGENT_TIMEOUT_MS / 60_000} minutes`));
+      else reject(err);
+    });
     child.on('close', (code) => { clearTimeout(timer); code === 0 ? resolve() : reject(new Error(`claude exited ${code}`)); });
     child.stdin.on('error', () => {}); // the agent quit early; 'close' reports it
     child.stdin.end(prompt);

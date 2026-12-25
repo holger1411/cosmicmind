@@ -2,7 +2,7 @@
 
 **Date:** 2026-06-11
 **Status:** approved
-**Origin:** Comparative analysis of `~/Documents/claude/ClaudeRPG` (a
+**Origin:** Comparative analysis of ClaudeRPG, a sibling project (a
 markdown-only, zero-tooling LLM gamemaster wiki) against CosmicMind.
 Four patterns from ClaudeRPG are adopted; everything else (wikilinks,
 hand-maintained indexes) was evaluated and rejected as a regression.

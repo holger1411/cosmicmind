@@ -492,7 +492,7 @@ export function buildSidecars(c: Collected, config: CosmicConfig): Sidecars {
   const scope = c.scope;
 
   const manifest = {
-    $schema: 'https://cosmicmind.dev/manifest-schema.json',
+    $schema: 'https://cosmicmind-wiki.vercel.app/manifest.schema.json',
     generated: new Date().toISOString(),
     site: {
       title: scope?.title ?? process.env.SITE_TITLE ?? 'CosmicMind Wiki',

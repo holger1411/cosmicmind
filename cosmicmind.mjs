@@ -10745,7 +10745,7 @@ function buildSidecars(c, config) {
   const sortedPages = c.pages.slice().sort((a, b) => a.id.localeCompare(b.id)).map((p) => ({ ...p, backlink_count: c.allLinks.get(p.id)?.size ?? 0 }));
   const scope = c.scope;
   const manifest = {
-    $schema: "https://cosmicmind.dev/manifest-schema.json",
+    $schema: "https://cosmicmind-wiki.vercel.app/manifest.schema.json",
     generated: (/* @__PURE__ */ new Date()).toISOString(),
     site: {
       title: scope?.title ?? process.env.SITE_TITLE ?? "CosmicMind Wiki",
@@ -11303,7 +11303,9 @@ ${transcript}`;
   });
   child.on("error", (err) => {
     clearTimeout(timer);
-    reject(err);
+    if (err.code === "ENOENT") reject(new Error("the `claude` command was not found; capture needs Claude Code (https://claude.com/claude-code)"));
+    else if (err.name === "AbortError") reject(new Error(`claude did not finish within ${AGENT_TIMEOUT_MS / 6e4} minutes`));
+    else reject(err);
   });
   child.on("close", (code) => {
     clearTimeout(timer);

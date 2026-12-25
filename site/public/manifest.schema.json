@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cosmicmind-wiki.vercel.app/manifest.schema.json",
+  "title": "CosmicMind manifest",
+  "description": "Index of a CosmicMind wiki: `_manifest.json` in the wiki folder, and `/manifest.json` on its website, which lists published pages only.",
+  "type": "object",
+  "required": [
+    "$schema",
+    "generated",
+    "site",
+    "scope",
+    "stats",
+    "pages",
+    "tags"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "generated": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "site": {
+      "type": "object",
+      "required": [
+        "title",
+        "description",
+        "url"
+      ],
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      }
+    },
+    "scope": {
+      "description": "Frontmatter of `_scope.md`: what the wiki is for. Null if there is no such file. The website leaves private fields out.",
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "stats": {
+      "type": "object",
+      "required": [
+        "total_pages",
+        "total_words",
+        "tag_count"
+      ],
+      "properties": {
+        "total_pages": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "published": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Not on the website."
+        },
+        "drafts": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Not on the website."
+        },
+        "total_words": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tag_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/page"
+      }
+    },
+    "tags": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "count",
+          "related"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "related": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "page": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "word_count",
+        "heading_count",
+        "backlink_count",
+        "has_sources"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Path in the wiki folder without `.md`, e.g. `entities/astro`."
+        },
+        "title": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "description": "entity, concept, topic or note"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "summary": {
+          "type": "string"
+        },
+        "covers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "created": {
+          "type": "string"
+        },
+        "updated": {
+          "type": "string"
+        },
+        "word_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "heading_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "backlink_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "has_sources": {
+          "type": "boolean"
+        },
+        "publish": {
+          "type": "boolean",
+          "description": "Not on the website."
+        },
+        "captured": {
+          "const": true,
+          "description": "Written by `capture` and not yet reviewed by a human. Not on the website."
+        }
+      }
+    }
+  }
+}
