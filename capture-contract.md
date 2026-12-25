@@ -41,7 +41,9 @@ added at the end of existing ones. Anything else you change is discarded.
 
 - **New knowledge** → create a new Markdown page under the right type
   folder (`entities/`, `concepts/`, `topics/`, `notes/`) per the scope's
-  `default_types`/`spinoff_rules`, named in kebab-case. Follow this shape:
+  `default_types`/`spinoff_rules`, named in kebab-case. Never name a page
+  `claude.md`, `agents.md`, `gemini.md` or `qwen.md`, because coding agents
+  load such files as instructions; the tool discards them. Follow this shape:
 
   ```markdown
   ---

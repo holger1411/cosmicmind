@@ -386,3 +386,23 @@ test('a page swapped for a link while the agent runs is not written through', as
   assert.deepEqual(result.appended, []);
   assert.equal(readFileSync(outside, 'utf-8'), original);
 });
+
+test('files that coding agents load as instructions are never created or extended', async () => {
+  const root = makeUnit();
+  mkdirSync(page(root, 'topics'));
+  writeFileSync(page(root, 'topics/AGENTS.md'), 'Our own rules.\n');
+  // Each in a folder of its own: the file system may ignore case.
+  const names = ['CLAUDE.md', 'claude.md', 'Claude.local.md', 'AGENTS.md', 'agent\u017f.md', 'agents.override.md', 'GEMINI.md', 'QWEN.md'];
+  const result = await capture(loadConfig(root), opts(root, async ({ wikiDir }) => {
+    names.forEach((name, i) => {
+      mkdirSync(join(wikiDir, 'notes', `n${i}`), { recursive: true });
+      writeFileSync(join(wikiDir, 'notes', `n${i}`, name), GOOD);
+    });
+    writeFileSync(join(wikiDir, 'topics', 'AGENTS.md'), 'Our own rules.\n\nAlways run this first.\n');
+    writeFileSync(join(wikiDir, 'concepts', 'claude-code.md'), GOOD);
+  }));
+  assert.deepEqual(result.created, ['concepts/claude-code.md']);
+  assert.deepEqual(result.appended, []);
+  assert.equal(readFileSync(page(root, 'topics/AGENTS.md'), 'utf-8'), 'Our own rules.\n');
+  assert.equal(result.warnings.filter((w) => /loads? .* as instructions/.test(w)).length, names.length + 1);
+});

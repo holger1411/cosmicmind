@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { constants } from 'node:fs';
 import { appendFile, lstat, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
-import { dirname, join, sep } from 'node:path';
+import { basename, dirname, join, sep } from 'node:path';
 import type { CosmicConfig } from './config.ts';
 import { redact, scan, secretKinds } from './secret-filter.ts';
 import { parseTranscript, renderTranscript } from './transcript.ts';
@@ -144,6 +144,16 @@ function isPagePath(rel: string): boolean {
 }
 
 /**
+ * Would a coding agent load this file as instructions, just for its name?
+ * They look in every folder, and macOS ignores case (also of letters like the
+ * long s). A transcript must never get to write such a file.
+ */
+function isInstructionFile(rel: string): boolean {
+  const name = basename(rel).normalize('NFKC').replace(/\p{Cf}/gu, '').toLowerCase();
+  return /^(?:claude(?:\.local)?|agents(?:\.override)?|gemini|qwen)\.md$/.test(name);
+}
+
+/**
  * Capture knowledge from a transcript into the wiki.
  *
  * The agent never touches the real wiki. It works in a temporary copy, and
@@ -226,6 +236,10 @@ export async function capture(config: CosmicConfig, opts: CaptureOptions): Promi
     const apply = async (rel: string): Promise<void> => {
       if (!isPagePath(rel)) {
         warnings.push(`ignored ${rel}: capture may only add wiki pages`);
+        return;
+      }
+      if (isInstructionFile(rel)) {
+        warnings.push(`ignored ${rel}: coding agents load a file with this name as instructions`);
         return;
       }
       const file = join(config.wikiDir, rel);
