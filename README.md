@@ -1,3 +1,5 @@
+![CosmicMind: the wiki your AI agent maintains. Cover art: a spiral galaxy set from the text of this wiki, one coloured arm per folder.](./docs/assets/cover.png)
+
 # CosmicMind
 
 > A Markdown wiki that an LLM agent maintains, and that it can search
