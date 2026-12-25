@@ -17,10 +17,12 @@ const EMBED = [
   ['CLAUDE.md', 'agent-contract-default.ts', 'AGENT_CONTRACT'],
 ];
 for (const [source, target, name] of EMBED) {
+  // Lines that are only about this repository do not belong in a new wiki.
+  const text = readFileSync(source, 'utf-8').replace(/^<!-- This repository only\b.*\n.*\n\n?/gm, '');
   writeFileSync(
     `scripts/lib/${target}`,
     `// GENERATED FILE — do not edit. Source: ${source} (npm run build:cli).\n` +
-      `export const ${name} = ${JSON.stringify(readFileSync(source, 'utf-8'))};\n`,
+      `export const ${name} = ${JSON.stringify(text)};\n`,
   );
   console.log(`Generated scripts/lib/${target} from ${source}`);
 }

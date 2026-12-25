@@ -392,7 +392,7 @@ test('files that coding agents load as instructions are never created or extende
   mkdirSync(page(root, 'topics'));
   writeFileSync(page(root, 'topics/AGENTS.md'), 'Our own rules.\n');
   // Each in a folder of its own: the file system may ignore case.
-  const names = ['CLAUDE.md', 'claude.md', 'Claude.local.md', 'AGENTS.md', 'agent\u017f.md', 'agents.override.md', 'GEMINI.md', 'QWEN.md'];
+  const names = ['CLAUDE.md', 'claude.md', 'Claude.local.md', 'AGENTS.md', 'agent\u017f.md', 'agents.override.md', 'GEMINI.md', 'QWEN.md', 'agent.md', 'warp.md', 'crush.md'];
   const result = await capture(loadConfig(root), opts(root, async ({ wikiDir }) => {
     names.forEach((name, i) => {
       mkdirSync(join(wikiDir, 'notes', `n${i}`), { recursive: true });
@@ -405,4 +405,18 @@ test('files that coding agents load as instructions are never created or extende
   assert.deepEqual(result.appended, []);
   assert.equal(readFileSync(page(root, 'topics/AGENTS.md'), 'utf-8'), 'Our own rules.\n');
   assert.equal(result.warnings.filter((w) => /loads? .* as instructions/.test(w)).length, names.length + 1);
+});
+
+test('new pages go into the page folders, under a page name', async () => {
+  const root = makeUnit();
+  const bad = ['README.md', 'notes/SOMETOOL.md', 'notes/two words.md', 'notes/x.local.md', 'rules/always.md'];
+  const good = ['concepts/retry-window.md', 'notes/2026/jahresr\u00fcckblick.md'];
+  const result = await capture(loadConfig(root), opts(root, async ({ wikiDir }) => {
+    for (const rel of [...bad, ...good]) {
+      mkdirSync(join(wikiDir, rel, '..'), { recursive: true });
+      writeFileSync(join(wikiDir, rel), GOOD);
+    }
+  }));
+  assert.deepEqual([...result.created].sort(), good);
+  for (const rel of bad) assert.ok(!existsSync(page(root, rel)) && result.warnings.some((w) => w.includes(rel)), rel);
 });

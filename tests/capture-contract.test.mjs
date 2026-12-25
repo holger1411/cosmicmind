@@ -36,7 +36,10 @@ test('DEFAULT_CONTRACT is generated from capture-contract.md (single source of t
   );
 });
 
-test('the contract that init writes is generated from CLAUDE.md', async () => {
+test('the contract that init writes is CLAUDE.md without the lines about this repository', async () => {
   const { AGENT_CONTRACT } = await import('../scripts/lib/agent-contract-default.ts');
-  assert.strictEqual(AGENT_CONTRACT, readFileSync(resolve(repoRoot, 'CLAUDE.md'), 'utf-8'), 'run `npm run build:cli`');
+  const source = readFileSync(resolve(repoRoot, 'CLAUDE.md'), 'utf-8').split('\n');
+  const missing = source.filter((line) => !AGENT_CONTRACT.split('\n').includes(line));
+  assert.deepStrictEqual(missing.map((l) => l.slice(0, 24)), ['<!-- This repository onl', 'Qualitätsstufe: Produkti'], 'run `npm run build:cli`');
+  assert.match(AGENT_CONTRACT, /^# CLAUDE\.md[^\n]*\n\nYou are the maintainer/);
 });

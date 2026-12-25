@@ -150,8 +150,14 @@ function isPagePath(rel: string): boolean {
  */
 function isInstructionFile(rel: string): boolean {
   const name = basename(rel).normalize('NFKC').replace(/\p{Cf}/gu, '').toLowerCase();
-  return /^(?:claude(?:\.local)?|agents(?:\.override)?|gemini|qwen)\.md$/.test(name);
+  return /^(?:claude(?:\.local)?|agents?(?:\.override)?|gemini|qwen|warp|crush)\.md$/.test(name);
 }
+
+/**
+ * Where a new page may go. The list of instruction files above can never be
+ * complete, so this says what is allowed: the page folders, kebab-case names.
+ */
+const NEW_PAGE = /^(?:entities|concepts|topics|notes)\/(?:[\p{Ll}\p{M}\p{N}_-]+\/)*[\p{Ll}\p{M}\p{N}_-]+\.md$/u;
 
 /**
  * Capture knowledge from a transcript into the wiki.
@@ -270,6 +276,10 @@ export async function capture(config: CosmicConfig, opts: CaptureOptions): Promi
         return;
       }
 
+      if (!NEW_PAGE.test(rel)) {
+        warnings.push(`ignored ${rel}: new pages go into entities/, concepts/, topics/ or notes/, named in kebab-case`);
+        return;
+      }
       if (current !== null) {
         warnings.push(`ignored ${rel}: a page with this name appeared while the agent was running`);
         return;

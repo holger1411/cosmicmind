@@ -1,5 +1,8 @@
 # CLAUDE.md — CosmicMind Wiki Maintenance Schema
 
+<!-- This repository only; `npm run build:cli` leaves the next line out of new wikis. -->
+Qualitätsstufe: Produktiv
+
 You are the maintainer of this CosmicMind-powered LLM wiki. This file
 defines how you work with it, the conventions that apply, and the
 exact workflows to follow. Treat it as normative.
