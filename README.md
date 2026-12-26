@@ -10,6 +10,9 @@ to maintain them, and a CLI in a single file that needs no installation. If
 you want, the same folder becomes a static website built with Astro. There is
 no database and no sync step.
 
+**[See the live demo](https://cosmicmind-wiki.vercel.app)**: the documentation
+of CosmicMind, itself a CosmicMind wiki.
+
 The core design insight is **Progressive Disclosure for Machines**:
 the wiki exposes rich JSON sidecars (`_manifest.json`,
 `_backlinks.json`, `_toc.json`) so that an agent can scan the
