@@ -5,6 +5,7 @@
     "raw": "raw"
   },
   "site": {
-    "enabled": true
+    "enabled": true,
+    "image": "/cover.png"
   }
 }

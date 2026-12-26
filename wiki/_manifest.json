@@ -1,6 +1,6 @@
 {
   "$schema": "https://cosmicmind-wiki.vercel.app/manifest.schema.json",
-  "generated": "2026-12-25T16:43:04.210Z",
+  "generated": "2026-12-26T06:28:22.299Z",
   "site": {
     "title": "CosmicMind — Documentation & Demo Wiki",
     "description": "This wiki is a self-referential instance of CosmicMind itself. It documents the project's architecture, influences, dependencies, workflows, and usage — and it ships as the demo content that a freshly cloned repo renders out of the box. A reader who walks through the pages learns how CosmicMind works by watching CosmicMind work.",
@@ -49,7 +49,7 @@
     "total_pages": 16,
     "published": 15,
     "drafts": 1,
-    "total_words": 11917,
+    "total_words": 11924,
     "tag_count": 27
   },
   "pages": [
@@ -75,7 +75,7 @@
       ],
       "created": "2026-05-31",
       "updated": "2026-12-25",
-      "word_count": 412,
+      "word_count": 419,
       "heading_count": 4,
       "backlink_count": 2,
       "has_sources": true,

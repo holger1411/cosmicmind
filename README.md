@@ -1,4 +1,4 @@
-![CosmicMind: the wiki your AI agent maintains. Cover art: a spiral galaxy set from the text of this wiki, one coloured arm per folder.](./docs/assets/cover.png)
+![CosmicMind: the wiki your AI agent maintains. Cover art: a spiral galaxy set from the text of this wiki, one coloured arm per folder.](./site/public/cover.png)
 
 # CosmicMind
 
@@ -162,11 +162,14 @@ leaves out drafts and captured text that nobody has reviewed.
 `npm run build` writes the static site, with search index, to `site/dist/`
 and fails if an internal link is broken. Set the public address in
 `cosmicmind.config.json` as `"site": { "url": "https://…" }`; on Vercel the
-production domain is used if you leave it out. `vercel.json` holds the build
+production domain is used if you leave it out. `site.image` names a picture in
+`site/public/` for link previews; replace or remove ours in your own wiki. `vercel.json` holds the build
 settings, so importing the repository there is enough.
 
 To publish a wiki made with `init`, copy the `site/` folder of this repository
-into it and run `npm --prefix site install`. Look at the list that
+into it and run `npm --prefix site install`. `vercel.json` also holds the
+security headers (Content-Security-Policy and others): copy its `headers` too,
+or set the same ones at your host. Look at the list that
 `node cosmicmind.mjs add-site --dry-run` prints, then run it without
 `--dry-run`.
 

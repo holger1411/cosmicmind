@@ -31,3 +31,22 @@
            transition-colors;
   }
 }
+
+/* Long paths and addresses must not make a page scroll sideways on phones. */
+.prose :where(p, li, h1, h2, h3, h4) {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 40rem) {
+  .prose table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

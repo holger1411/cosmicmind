@@ -37,7 +37,7 @@ agent-navigable documentation layer — see the
 
 A `cosmicmind.config.json` file at the unit root declares the mode
 (`headless` or `site`), the content paths, and optionally `site.url`, the
-public address. Tooling and the maintaining agent both read it. Because the
+public address, and `site.image`, a picture for link previews. Tooling and the maintaining agent both read it. Because the
 generator resolves its paths from this file (not from a repo root), the
 identical unit works as a standalone repo or as a `docs-wiki/` subfolder
 in someone else's project, without colliding with the host `package.json`.

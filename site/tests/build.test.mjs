@@ -16,7 +16,7 @@ const fm = (fields, body) => `---\n${fields}\n---\n\n${body}\n`;
 const PAGES = {
   '_scope.md': fm('title: "Trap wiki"\nsubject: "S"\ninternal_note: LEAK-scope', 'LEAK-scope-body'),
   'log.md': '# Log\n\nLEAK-log',
-  'concepts/home.md': fm('title: "Home <b>x</b>"\npublish: true\ntags: ["c++ / odd"]\nupdated: 2026-01-01\nsources: [{title: S, url: "https://example.com"}]',
+  'concepts/home.md': fm('title: "Home <b>x</b>"\npublish: true\nsummary: "'+'word '.repeat(38)+'"\ntags: ["c++ / odd"]\nupdated: 2026-01-01\nsources: [{title: S, url: "https://example.com"}]',
     `PUBLIC-home <script>alert("LEAK-script")</script><b onclick="LEAK-handler()">bold</b> [bad](javascript:LEAK-js)
 <span style="position:fixed;inset:0">x</span> <iframe src="https://LEAK-frame.example"></iframe>
 
@@ -88,6 +88,17 @@ test('published pages are in the HTML, the feed, the manifest and the search ind
   const manifest = JSON.parse(text('/manifest.json'));
   assert.deepEqual(manifest.pages.map((p) => p.id), ['concepts/home', 'concepts/other', 'concepts/slug']);
   assert.ok(files.some((f) => f.file.startsWith('/pagefind/fragment/') && f.text.includes('PUBLIC-other')));
+});
+
+test('search engines and link previews get one address and a short description per page', () => {
+  const files = served(trap.dist);
+  const text = (name) => files.find((f) => f.file === name)?.text ?? '';
+  const home = text('/concepts/home/index.html');
+  assert.match(home, /<link rel="canonical" href="https:\/\/wiki\.example\.org\/concepts\/home\/">/);
+  assert.ok(home.match(/<meta name="description" content="([^"]*)"/)[1].length <= 160);
+  assert.match(text('/404.html'), /content="noindex"/);
+  assert.match(text('/robots.txt'), /Sitemap: https:\/\/wiki\.example\.org\/sitemap\.xml/);
+  assert.deepEqual([...text('/sitemap.xml').matchAll(/<loc>[^<]*\/concepts\/([^<]*)\/</g)].map((m) => m[1]).sort(), ['home', 'other', 'slug']);
 });
 
 test('page content cannot run scripts or cover the site', () => {

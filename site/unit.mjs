@@ -10,7 +10,11 @@ const config = JSON.parse(readFileSync(join(unitDir, 'cosmicmind.config.json'), 
 export const wikiDir = join(unitDir, config.paths?.wiki ?? 'wiki');
 
 const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-export const siteUrl =
-  process.env.SITE_URL ??
-  config.site?.url ??
-  (vercelHost ? `https://${vercelHost}` : 'https://your-wiki.example.com');
+const known = process.env.SITE_URL ?? config.site?.url ?? (vercelHost ? `https://${vercelHost}` : undefined);
+
+/** False while nobody has said where the site will be served. */
+export const hasSiteUrl = known !== undefined;
+export const siteUrl = known ?? 'https://your-wiki.example.com';
+
+/** Picture for link previews, a path in site/public/. Optional. */
+export const socialImage = config.site?.image;

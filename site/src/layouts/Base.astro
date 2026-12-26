@@ -4,15 +4,27 @@ import '../styles/global.css';
 // comes from the wiki's _scope.md (parsed by the manifest generator) and
 // falls back to a generic name if no scope file exists yet.
 import manifest from '@wiki/_manifest.json';
+import { metaDescription } from '../lib/meta';
 
 interface Props {
   title: string;
   description?: string;
+  /** Set on article pages; everything else is part of the site itself. */
+  article?: boolean;
+  /** Pages with no address of their own, such as the 404 page. */
+  noindex?: boolean;
 }
 
-const { title, description } = Astro.props;
+const { title, article = false, noindex = false } = Astro.props;
 const siteTitle = manifest.site.title;
 const fullTitle = title === siteTitle ? title : `${title} · ${siteTitle}`;
+const description = metaDescription(Astro.props.description ?? manifest.site.description);
+// Both set by astro.config.mjs. Without a known address there is nothing
+// absolute to point to.
+const hasSiteUrl = Boolean(process.env.COSMICMIND_HAS_SITE_URL);
+const socialImage = process.env.COSMICMIND_SOCIAL_IMAGE;
+const canonical = hasSiteUrl && !noindex ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+const image = hasSiteUrl && socialImage ? new URL(socialImage, Astro.site).href : undefined;
 ---
 
 <!doctype html>
@@ -22,7 +34,18 @@ const fullTitle = title === siteTitle ? title : `${title} · ${siteTitle}`;
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{fullTitle}</title>
-    {description && <meta name="description" content={description} />}
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#ffffff" />
+    {noindex && <meta name="robots" content="noindex" />}
+    {canonical && <link rel="canonical" href={canonical} />}
+    <meta property="og:type" content={article ? 'article' : 'website'} />
+    <meta property="og:site_name" content={siteTitle} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    {image && <meta property="og:image" content={image} />}
+    <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
     <!-- Only RSS is advertised in the head. The manifest is a separate
          AI-facing channel and is documented in the README. -->
@@ -47,9 +70,9 @@ const fullTitle = title === siteTitle ? title : `${title} · ${siteTitle}`;
     <slot />
     <footer class="mt-16 border-t border-gray-200">
       <div class="mx-auto max-w-3xl px-6 py-6 text-sm text-ink-muted">
-        Built with <a href="https://astro.build" class="wiki-link">Astro</a> ·
-        MIT License · <a href="/rss.xml" class="wiki-link">RSS</a> ·
-        <a href="/manifest.json" class="wiki-link">manifest.json</a>
+        Built with <a href="https://astro.build" class="wiki-link inline-block py-1">Astro</a> ·
+        MIT License · <a href="/rss.xml" class="wiki-link inline-block py-1">RSS</a> ·
+        <a href="/manifest.json" class="wiki-link inline-block py-1">manifest.json</a>
       </div>
     </footer>
   </body>

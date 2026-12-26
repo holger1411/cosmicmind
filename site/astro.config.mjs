@@ -8,10 +8,12 @@ import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import { remarkDropUnreviewed } from './src/lib/remark-drop-unreviewed.mjs';
 import { remarkRewriteLinks } from './src/lib/remark-rewrite-links.mjs';
 import { sanitizeSchema } from './src/lib/sanitize-schema.mjs';
-import { siteUrl, wikiDir } from './unit.mjs';
+import { hasSiteUrl, siteUrl, socialImage, wikiDir } from './unit.mjs';
 
-// content.config.ts is bundled, so it cannot locate the unit by itself.
+// Code in src/ is bundled, so it cannot locate the unit's config by itself.
 process.env.COSMICMIND_WIKI_DIR = wikiDir;
+process.env.COSMICMIND_HAS_SITE_URL = hasSiteUrl ? '1' : '';
+process.env.COSMICMIND_SOCIAL_IMAGE = socialImage ?? '';
 
 export default defineConfig({
   site: siteUrl,
