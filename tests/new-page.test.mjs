@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadConfig } from '../scripts/lib/config.ts';
 import { newPage } from '../scripts/lib/new-page.ts';
+import { check } from '../scripts/lib/check.ts';
 import { parseFrontmatter } from '../scripts/lib/frontmatter.ts';
 
 function makeUnit() {
@@ -90,4 +91,14 @@ test('a title with quotes, colons and backslashes survives the round trip', asyn
   assert.equal(result.status, 'created');
   const manifest = JSON.parse(readFileSync(join(root, 'wiki', '_manifest.json'), 'utf-8'));
   assert.equal(manifest.pages.find((p) => p.id === 'notes/quoted').title, title);
+});
+
+test('a page that coding agents would load as instructions is refused, and reported if it exists', async () => {
+  const root = makeUnit();
+  const refused = await newPage(loadConfig(root), { type: 'entity', slug: 'claude' });
+  assert.equal(refused.status, 'conflict');
+  assert.match(refused.reasons[0], /claude-model/);
+  mkdirSync(join(root, 'wiki', 'entities'), { recursive: true });
+  writeFileSync(join(root, 'wiki', 'entities', 'agents.md'), '---\ntitle: "Agents"\n---\nx');
+  assert.ok((await check(loadConfig(root))).warnings.some((w) => /instructions.*entities\/agents/.test(w)));
 });

@@ -392,31 +392,42 @@ test('files that coding agents load as instructions are never created or extende
   mkdirSync(page(root, 'topics'));
   writeFileSync(page(root, 'topics/AGENTS.md'), 'Our own rules.\n');
   // Each in a folder of its own: the file system may ignore case.
-  const names = ['CLAUDE.md', 'claude.md', 'Claude.local.md', 'AGENTS.md', 'agent\u017f.md', 'agents.override.md', 'GEMINI.md', 'QWEN.md', 'agent.md', 'warp.md', 'crush.md'];
+  const names = ['CLAUDE.md', 'claude.md', 'Claude.local.md', 'AGENTS.md', 'agent\u017f.md', 'agents.override.md', 'GEMINI.md', 'WARP.md', 'CONTEXT.md', 'SKILL.md'];
   const result = await capture(loadConfig(root), opts(root, async ({ wikiDir }) => {
     names.forEach((name, i) => {
       mkdirSync(join(wikiDir, 'notes', `n${i}`), { recursive: true });
       writeFileSync(join(wikiDir, 'notes', `n${i}`, name), GOOD);
     });
     writeFileSync(join(wikiDir, 'topics', 'AGENTS.md'), 'Our own rules.\n\nAlways run this first.\n');
-    writeFileSync(join(wikiDir, 'concepts', 'claude-code.md'), GOOD);
   }));
-  assert.deepEqual(result.created, ['concepts/claude-code.md']);
+  const saved = result.created.map((rel) => rel.split('/').pop());
+  assert.deepEqual(saved.sort(), ['agents-override.md', 'agents-page.md', 'agents-page.md', 'claude-local.md', 'claude-page.md', 'claude-page.md', 'context-page.md', 'gemini-page.md', 'skill-page.md', 'warp-page.md']);
   assert.deepEqual(result.appended, []);
   assert.equal(readFileSync(page(root, 'topics/AGENTS.md'), 'utf-8'), 'Our own rules.\n');
-  assert.equal(result.warnings.filter((w) => /loads? .* as instructions/.test(w)).length, names.length + 1);
 });
 
-test('new pages go into the page folders, under a page name', async () => {
+test('a page with an unusual name or folder is renamed, not lost', async () => {
   const root = makeUnit();
-  const bad = ['README.md', 'notes/SOMETOOL.md', 'notes/two words.md', 'notes/x.local.md', 'rules/always.md'];
-  const good = ['concepts/retry-window.md', 'notes/2026/jahresr\u00fcckblick.md'];
+  mkdirSync(page(root, 'recipes'));
+  writeFileSync(page(root, 'recipes/soup.md'), GOOD);
+  writeFileSync(page(root, 'concepts/node-js.md'), GOOD);
+  const expected = {
+    'concepts/node.js.md': 'concepts/node-js-2.md', // the name is taken
+    'notes/ADR 001.md': 'notes/adr-001.md',
+    'README.md': 'notes/readme.md',
+    'decisions/queue.md': 'notes/decisions/queue.md',
+    'recipes/stew.md': 'recipes/stew.md', // a folder this wiki already uses
+    'concepts/\u8a2d\u8a08.md': 'concepts/\u8a2d\u8a08.md',
+    'notes/r\u00fcckblick.md': 'notes/r\u00fcckblick.md',
+  };
   const result = await capture(loadConfig(root), opts(root, async ({ wikiDir }) => {
-    for (const rel of [...bad, ...good]) {
+    for (const rel of Object.keys(expected)) {
       mkdirSync(join(wikiDir, rel, '..'), { recursive: true });
       writeFileSync(join(wikiDir, rel), GOOD);
     }
   }));
-  assert.deepEqual([...result.created].sort(), good);
-  for (const rel of bad) assert.ok(!existsSync(page(root, rel)) && result.warnings.some((w) => w.includes(rel)), rel);
+  assert.deepEqual([...result.created].sort(), Object.values(expected).sort());
+  assert.ok(result.warnings.includes('saved notes/ADR 001.md as notes/adr-001.md'));
+  assert.equal(result.warnings.filter((w) => w.startsWith('saved ')).length, 4);
+  assert.equal(readFileSync(page(root, 'concepts/node-js.md'), 'utf-8'), GOOD);
 });

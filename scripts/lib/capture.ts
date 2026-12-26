@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { constants } from 'node:fs';
 import { appendFile, lstat, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
-import { basename, dirname, join, sep } from 'node:path';
+import { dirname, join, sep } from 'node:path';
 import type { CosmicConfig } from './config.ts';
 import { redact, scan, secretKinds } from './secret-filter.ts';
 import { parseTranscript, renderTranscript } from './transcript.ts';
@@ -10,6 +10,7 @@ import { createStaging, readChanges, readPages } from './staging.ts';
 import { buildSidecars, collectPages, regenerate } from './manifest.ts';
 import { check } from './check.ts';
 import { messageOf, readText } from './text.ts';
+import { capturedPagePath, isInstructionFile } from './page-names.ts';
 import {
   SENTINEL,
   appendCaptured,
@@ -149,22 +150,6 @@ function isPagePath(rel: string): boolean {
 }
 
 /**
- * Would a coding agent load this file as instructions, just for its name?
- * They look in every folder, and macOS ignores case (also of letters like the
- * long s). A transcript must never get to write such a file.
- */
-function isInstructionFile(rel: string): boolean {
-  const name = basename(rel).normalize('NFKC').replace(/\p{Cf}/gu, '').toLowerCase();
-  return /^(?:claude(?:\.local)?|agents?(?:\.override)?|gemini|qwen|warp|crush)\.md$/.test(name);
-}
-
-/**
- * Where a new page may go. The list of instruction files above can never be
- * complete, so this says what is allowed: the page folders, kebab-case names.
- */
-const NEW_PAGE = /^(?:entities|concepts|topics|notes)\/(?:[\p{Ll}\p{M}\p{N}_-]+\/)*[\p{Ll}\p{M}\p{N}_-]+\.md$/u;
-
-/**
  * Capture knowledge from a transcript into the wiki.
  *
  * The agent never touches the real wiki. It works in a temporary copy, and
@@ -243,17 +228,28 @@ export async function capture(config: CosmicConfig, opts: CaptureOptions): Promi
     ignored('files that are not Markdown pages', changes.other);
     ignored('writes outside wiki/', changes.outside);
 
+    const folders = new Set([...before.keys()].filter((id) => id.includes('/')).map((id) => id.split('/')[0]));
+    /** The path itself, or with a number if there is a page already. */
+    const freePath = async (rel: string): Promise<string> => {
+      for (let n = 1; ; n++) {
+        const path = n === 1 ? rel : rel.replace(/\.md$/, `-${n}.md`);
+        if (!(await lstat(join(config.wikiDir, path)).catch(() => null))) return path;
+      }
+    };
+
     /** Apply one change to the real wiki, or say why not. */
     const apply = async (rel: string): Promise<void> => {
       if (!isPagePath(rel)) {
         warnings.push(`ignored ${rel}: capture may only add wiki pages`);
         return;
       }
-      if (isInstructionFile(rel)) {
+      const isNew = !before.has(rel);
+      if (!isNew && isInstructionFile(rel)) {
         warnings.push(`ignored ${rel}: coding agents load a file with this name as instructions`);
         return;
       }
-      const file = join(config.wikiDir, rel);
+      const target = isNew ? await freePath(capturedPagePath(rel, folders)) : rel;
+      const file = join(config.wikiDir, target);
       if (!(await staysInside(config.wikiDir, file))) {
         warnings.push(`ignored ${rel}: its folder is a link that leads out of the wiki`);
         return;
@@ -268,7 +264,7 @@ export async function capture(config: CosmicConfig, opts: CaptureOptions): Promi
       });
       const after = changes.text.get(rel)!;
 
-      if (before.has(rel)) {
+      if (!isNew) {
         const added = appendedText(before.get(rel)!, after);
         if (added === null) {
           warnings.push(`reverted ${rel}: agent changed existing content instead of adding below ${SENTINEL}`);
@@ -281,26 +277,19 @@ export async function capture(config: CosmicConfig, opts: CaptureOptions): Promi
         return;
       }
 
-      if (!NEW_PAGE.test(rel)) {
-        warnings.push(`ignored ${rel}: new pages go into entities/, concepts/, topics/ or notes/, named in kebab-case`);
-        return;
-      }
-      if (current !== null) {
-        warnings.push(`ignored ${rel}: a page with this name appeared while the agent was running`);
-        return;
-      }
       const content = clean(after, rel, warnings);
       let stamped = stampProvenance(content, capturedAt, sessionId);
       if (stamped === null) {
         warnings.push(`added minimal frontmatter to ${rel}`);
         stamped =
-          stampProvenance(ensureMinimalFrontmatter(content, rel), capturedAt, sessionId) ??
-          stampProvenance(ensureMinimalFrontmatter(content, rel, true), capturedAt, sessionId);
+          stampProvenance(ensureMinimalFrontmatter(content, target), capturedAt, sessionId) ??
+          stampProvenance(ensureMinimalFrontmatter(content, target, true), capturedAt, sessionId);
       }
       if (stamped === null) throw new Error('its frontmatter could not be repaired');
       await mkdir(dirname(file), { recursive: true });
       await writeFile(file, stamped, { flag: 'wx' });
-      created.push(rel);
+      if (target !== rel.normalize('NFC')) warnings.push(`saved ${rel} as ${target}`);
+      created.push(target);
     };
 
     for (const rel of [...changes.modified, ...changes.created]) {

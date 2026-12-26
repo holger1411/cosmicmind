@@ -3,6 +3,7 @@ import { join, dirname } from 'node:path';
 import type { CosmicConfig } from './config.ts';
 import { collectPages, regenerate } from './manifest.ts';
 import { yamlString } from './frontmatter.ts';
+import { isInstructionFile } from './page-names.ts';
 
 export type NewPageOptions = {
   type: string;
@@ -72,6 +73,9 @@ export async function newPage(config: CosmicConfig, opts: NewPageOptions): Promi
   }
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(opts.slug)) {
     return { status: 'conflict', reasons: [`slug '${opts.slug}' is not kebab-case (lowercase, digits, hyphens)`] };
+  }
+  if (isInstructionFile(`${opts.slug}.md`)) {
+    return { status: 'conflict', reasons: [`coding agents load ${opts.slug}.md as instructions; use a longer slug, e.g. '${opts.slug}-model'`] };
   }
 
   const id = `${folder}/${opts.slug}`;

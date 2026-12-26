@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { CosmicConfig } from './config.ts';
 import { SUMMARY_MAX_CHARS, parseFrontmatter } from './frontmatter.ts';
 import { collectPages, type AnchorLink, type PageProblem } from './manifest.ts';
+import { isInstructionFile } from './page-names.ts';
 import { parseMarkdown } from './markdown.ts';
 import { extractSection } from './section.ts';
 
@@ -210,6 +211,8 @@ export async function check(config: CosmicConfig, opts: CheckOptions = {}): Prom
     warnings.push(`${summaryMissing.length} page(s) without a summary: ${summaryMissing.join(', ')}.`);
   if (summaryOverlong.length)
     warnings.push(`${summaryOverlong.length} summary(ies) over ${SUMMARY_MAX_CHARS} chars: ${summaryOverlong.join(', ')}.`);
+  const loaded = c.pages.filter((p) => isInstructionFile(`${p.id}.md`)).map((p) => p.id);
+  if (loaded.length) warnings.push(`${loaded.length} page(s) that coding agents load as instructions because of the file name; rename them: ${loaded.join(', ')}.`);
   for (const issue of tagIssues) warnings.push(`tag-chaos: ${issue}.`);
   if (stale.length)
     warnings.push(`${stale.length} stale page(s) (updated >90 days ago, with incoming links): ${stale.join(', ')}.`);
