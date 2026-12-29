@@ -4,6 +4,7 @@
 
 - The home page shows the cover's galaxy in black and white, turning slowly. It is drawn at build time from the titles and summaries of the published pages, and stands still for readers who prefer less motion.
 - Fixed: pictures used in drafts and unreviewed pages were copied to the website, unlinked but open to anyone who knew the address.
+- Fixed: a local build could reuse old results after a page was withdrawn. Every build now starts from the current pages.
 - Five articles of the demo wiki have isometric diagrams, drawn by `npm run diagrams`.
 
 ## 2.0.0 (2026-12-29)

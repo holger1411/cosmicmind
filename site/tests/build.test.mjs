@@ -61,9 +61,13 @@ async function build(pages) {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, text);
   }
+  return run(unit);
+}
+
+async function run(unit) {
   const result = await promisify(execFile)('npm', ['--prefix', 'site', 'run', 'build'], { cwd: unit, encoding: 'utf-8' })
     .then((r) => ({ code: 0, out: r.stdout + r.stderr }), (e) => ({ code: e.code, out: e.stdout + e.stderr }));
-  return { ...result, dist: join(unit, 'site/dist') };
+  return { ...result, unit, dist: join(unit, 'site/dist') };
 }
 
 /** Every served file as text; the search index is compressed. */
@@ -90,6 +94,16 @@ test('nothing unpublished, unreviewed or private is in any served file', () => {
   const leaks = files.flatMap(({ file, text }) => [...new Set(text.match(/LEAK-[\w-]+/g))].map((l) => `${file}: ${l}`));
   assert.deepEqual(leaks, []);
   assert.deepEqual(files.filter((f) => /\/concepts\/(draft|captured)\b/.test(f.file)), []);
+});
+
+test('a page that is withdrawn is gone after the next build, links to it included', async () => {
+  const page = (publish, body) => fm(`title: "T"\npublish: ${publish}`, body);
+  const first = await build({ 'concepts/a.md': page(true, 'PUBLIC-a [the other](b.md)'), 'concepts/b.md': page(true, 'WITHDRAWN') });
+  assert.equal(first.code, 0, first.out.slice(-2000));
+  writeFileSync(join(first.unit, 'docs/wiki/concepts/b.md'), page(false, 'WITHDRAWN'));
+  const second = await run(first.unit);
+  assert.equal(second.code, 0, second.out.slice(-2000));
+  assert.deepEqual(served(second.dist).filter((f) => /WITHDRAWN|concepts\/b\b/.test(f.text)).map((f) => f.file), []);
 });
 
 test('published pages are in the HTML, the feed, the manifest and the search index', () => {
