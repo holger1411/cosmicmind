@@ -10,6 +10,7 @@
     "verify:bundle": "npm run build:cli && git diff --exit-code -- cosmicmind.mjs scripts/lib/capture-contract-default.ts scripts/lib/agent-contract-default.ts",
     "manifest": "node cosmicmind.mjs manifest",
     "check": "node cosmicmind.mjs check",
+    "diagrams": "node scripts/diagrams.mjs",
     "add-site": "node cosmicmind.mjs add-site",
     "dev": "node scripts/run-mode.mjs dev",
     "build": "node scripts/run-mode.mjs build",

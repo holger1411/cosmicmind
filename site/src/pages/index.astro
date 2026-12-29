@@ -1,6 +1,5 @@
 ---
 import Base from '../layouts/Base.astro';
-import Galaxy from '../components/Galaxy.astro';
 import PageTable from '../components/PageTable.astro';
 import { getNav } from '../lib/nav';
 import { getPublishedPages } from '../lib/pages';
@@ -16,7 +15,7 @@ const recent = (await getPublishedPages()).sort((a, b) => changed(b) - changed(a
 
 <Base title={title} description={description}>
   <header class="page-head hero">
-    <Galaxy />
+    {first && <div class="galaxy" aria-hidden="true"><div><img src="/galaxy.svg" alt="" width="744" height="744" /></div></div>}
     <h1>{title}</h1>
     <p class="lead">{description}</p>
     <p class="actions">

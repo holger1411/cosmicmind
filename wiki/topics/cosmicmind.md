@@ -107,30 +107,15 @@ agent contract in `CLAUDE.md`.
 
 Inherited from [Karpathy's gist](../entities/andrej-karpathy.md):
 
-```
-┌──────────────────────────────────────────────┐
-│  raw/                                        │
-│    inbox/      ← new, unprocessed sources    │
-│    processed/  ← ingested sources (immutable)│
-└──────────────────────────────────────────────┘
-                       │
-                       ▼
-┌──────────────────────────────────────────────┐
-│  wiki/                                       │
-│    entities/   concepts/   topics/  notes/   │
-│    assets/                                   │
-│    _scope.md   ← schema (human-authored)     │
-│    _manifest.json  _backlinks.json           │
-│    _toc.json   ← sidecars (generated)        │
-│    log.md      ← append-only operations log  │
-└──────────────────────────────────────────────┘
-                       │
-                       ▼
-┌──────────────────────────────────────────────┐
-│  site/        ← Astro project                │
-│    builds a static site from wiki/           │
-└──────────────────────────────────────────────┘
-```
+![Three layers, one above the other. At the bottom raw/, your sources, which never change. The agent turns them into wiki/, the Markdown pages and their index. Astro turns those into site/, the optional website.](../assets/three-layers.svg)
+
+| Layer | Contains | Written by |
+|---|---|---|
+| `raw/` | `inbox/` for new sources, `processed/` for ingested ones (immutable) | You, then the agent |
+| `wiki/` | `entities/`, `concepts/`, `topics/`, `notes/`, `assets/`, and the append-only `log.md` | The agent |
+| `wiki/_scope.md` | The rules of this wiki | You |
+| `wiki/_*.json` | Manifest, backlinks and TOC | Generated |
+| `site/` | The Astro project that builds the website from `wiki/` | Astro |
 
 The arrows go one way. Sources flow into the wiki via the agent.
 The wiki flows into the site via the Astro build. The site is a

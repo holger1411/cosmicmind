@@ -37,6 +37,10 @@ the wiki.
 - Approve by deleting those marks. Until then `check` lists the page and the website does not show the text.
 - A transcript is captured once; `--force` repeats it.
 
+## The way into the wiki
+
+![Six steps. The transcript of a session, known secrets redacted, the agent working in a temporary copy, a check that lets only additions through, a draft that is not public yet, and your approval after reading it.](../assets/session-capture.svg)
+
 ## Why a copy
 
 An agent that writes for minutes in a live folder can delete or overwrite

@@ -4,6 +4,14 @@ Append-only chronological log of significant wiki operations.
 The agent adds entries here after ingest operations; humans may
 add entries for manual changes.
 
+## [2026-12-29] maintenance | diagrams
+
+- Five isometric diagrams in `assets/`, drawn by `scripts/diagrams.mjs`.
+- Updated: `topics/cosmicmind.md` (picture and table instead of the text
+  drawing), `concepts/progressive-disclosure-for-machines.md`,
+  `concepts/llm-maintained-wiki.md`, `concepts/session-capture.md`,
+  `notes/ingest-workflow.md`.
+
 ## [2026-12-29] maintenance | content update and chapters
 
 - Processed: `raw/processed/2026-12-29-karpathy-joins-anthropic.md`,

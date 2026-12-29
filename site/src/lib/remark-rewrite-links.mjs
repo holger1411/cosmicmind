@@ -23,6 +23,8 @@ function publishedPages(wikiDir) {
 /**
  * Turns links between wiki files into links between site pages.
  *
+ * - A page the site does not serve is emptied: Astro would otherwise copy the
+ *   pictures of a draft to the website, where anyone could fetch them.
  * - Absolute URLs, `#anchors` and site paths without `.md` stay as they are.
  * - A link to a published page becomes `/concepts/foo/#anchor`.
  * - A link to anything the site does not serve (a draft, a raw source,
@@ -36,7 +38,12 @@ export function remarkRewriteLinks({ wikiDir, isPublished, exists = (path) => ex
   return (tree, file) => {
     const published = isPublished ? null : publishedPages(wikiDir);
     const serves = isPublished ?? ((id) => published.has(id));
-    const sourceDir = posix.dirname(relative(wikiDir, String(file.path ?? '')).replace(/\\/g, '/'));
+    const source = relative(wikiDir, String(file.path ?? '')).replace(/\\/g, '/');
+    const sourceDir = posix.dirname(source);
+    if (!serves(source.replace(/\.md$/, ''))) {
+      tree.children = [];
+      return;
+    }
 
     /** New URL, null for "not served", undefined for "leave alone". */
     const rewrite = (url) => {

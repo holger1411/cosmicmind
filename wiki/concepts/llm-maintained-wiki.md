@@ -55,6 +55,8 @@ past a few hundred pages.
 
 ## Compilation vs retrieval
 
+![Two ways to an answer. With search, the AI goes back to the raw sources for every question. With a wiki, the AI works through the sources once, and questions are answered from the wiki, which also takes in answers worth keeping.](../assets/compile-or-search.svg)
+
 Classical RAG answers questions by:
 
 1. Taking the user's query.

@@ -13,6 +13,7 @@ import { gunzipSync } from 'node:zlib';
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const fm = (fields, body) => `---\n${fields}\n---\n\n${body}\n`;
 
+const svg = (text) => `<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><title>${text}</title></svg>`;
 const PAGES = {
   '_scope.md': fm('title: "Trap wiki"\nsubject: "S"\ninternal_note: LEAK-scope', 'LEAK-scope-body'),
   'log.md': '# Log\n\nLEAK-log',
@@ -24,13 +25,17 @@ const PAGES = {
 
 <!-- cosmicmind:captured -->
 ### LEAK-heading
-- LEAK-below-marker [x](other.md)`),
-  'concepts/other.md': fm('title: "Other"\npublish: true\nsummary: "PUBLIC-summary"', 'PUBLIC-other\n\n## Part\n\n```js\nnever closed\n\n<!-- cosmicmind:captured -->\nLEAK-in-fence'),
-  'concepts/draft.md': fm('title: "LEAK-draft-title"\npublish: false\ntags: [LEAK-tag]\nupdated: 2026-01-01', 'LEAK-draft [x](other.md)'),
-  'concepts/captured.md': fm('title: "LEAK-captured-title"\npublish: true\ncaptured: auto\nupdated: 2026-01-01', 'LEAK-captured'),
+- LEAK-below-marker [x](other.md) ![c](../assets/captured.svg)`),
+  'concepts/other.md': fm('title: "Other"\npublish: true\nsummary: "PUBLIC-summary"', 'PUBLIC-other ![A picture](../assets/public.svg)\n\n## Part\n\n```js\nnever closed\n\n<!-- cosmicmind:captured -->\nLEAK-in-fence'),
+  'concepts/draft.md': fm('title: "LEAK-draft-title"\npublish: false\ntags: [LEAK-tag]\nupdated: 2026-01-01', 'LEAK-draft [x](other.md) ![d](../assets/draft.svg)'),
+  'concepts/captured.md': fm('title: "LEAK-captured-title"\npublish: true\ncaptured: auto\nupdated: 2026-01-01', 'LEAK-captured ![c](../assets/captured-page.svg)'),
   'concepts/\u00fcbersicht.md': fm('title: "Uebersicht"\npublish: true', '<span class="top">fake header</span>\n\n## Content\n\n## Main\n\n```js\nlet a; // note\n```'),
   'concepts/slug.md': fm('title: "Slug"\nslug: concepts/draft\npublish: true', 'PUBLIC-slug'),
   '_private/p.md': fm('title: "P"\npublish: true', 'LEAK-private'),
+  'assets/draft.svg': svg('LEAK-image-of-a-draft'),
+  'assets/captured-page.svg': svg('LEAK-image-of-a-captured-page'),
+  'assets/captured.svg': svg('LEAK-image-below-the-marker'),
+  'assets/public.svg': svg('PUBLIC-image'),
   'assets/a.md': fm('title: "A"\npublish: true', 'LEAK-asset'),
 };
 
@@ -91,6 +96,9 @@ test('published pages are in the HTML, the feed, the manifest and the search ind
   const files = served(trap.dist);
   const text = (name) => files.find((f) => f.file === name)?.text ?? '';
   assert.match(text('/concepts/home/index.html'), /PUBLIC-home/);
+  const picture = text('/concepts/other/index.html').match(/<img alt="A picture"[^>]*src="([^"]+)"/)?.[1];
+  assert.match(text(picture), /PUBLIC-image/);
+  assert.match(text('/galaxy.svg'), /PUBLIC-summary/);
   assert.match(text('/rss.xml'), /https:\/\/wiki\.example\.org\/concepts\/home\//);
   const manifest = JSON.parse(text('/manifest.json'));
   assert.deepEqual(manifest.pages.map((p) => p.id), ['concepts/home', 'concepts/other', 'concepts/slug', 'concepts/\u00fcbersicht']);

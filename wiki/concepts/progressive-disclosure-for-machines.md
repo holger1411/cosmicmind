@@ -65,6 +65,8 @@ and [`_toc.json`](../notes/toc-sidecar.md).
 
 ## The three stages
 
+![Three stages, each with fewer pages. The manifest shows all pages at a glance, the lists of headings narrow them to three to ten candidates, and only two to five bodies are read.](../assets/progressive-disclosure.svg)
+
 ### Stage 0 — Read the scope (always first)
 
 Before any operation the agent reads [`wiki/_scope.md`](./scope-file-pattern.md).

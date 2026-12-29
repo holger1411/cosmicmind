@@ -29,6 +29,8 @@ The workflow triggers on any of: *"ingest new sources,"* *"process
 the inbox,"* *"add this URL to the wiki,"* or *"create a wiki page
 about X."*
 
+![The stages as a path: 0 scope, 1 capture, 2 load, 3 propose, where you confirm, 4 execute, and 5 publish, if the rules pass.](../assets/ingest-workflow.svg)
+
 ## Stage 0 — Scope check
 
 Before even looking at the inbox, the agent reads
