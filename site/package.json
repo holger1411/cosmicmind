@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "refresh": "node ../cosmicmind.mjs manifest",
-    "dev": "npm run refresh && astro dev",
+    "dev": "npm run refresh && astro dev --force",
     "build": "npm run refresh && astro build --force && pagefind --site dist && node check-links.mjs dist",
     "preview": "astro preview",
     "astro": "astro",
