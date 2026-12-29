@@ -38,7 +38,7 @@ operational walkthrough.
 The CLI is one file without dependencies. In your project:
 
 ```bash
-curl -O https://raw.githubusercontent.com/holger1411/cosmicmind/main/cosmicmind.mjs
+curl -LO https://github.com/holger1411/cosmicmind/releases/latest/download/cosmicmind.mjs
 node cosmicmind.mjs init docs-wiki --title "My project"
 ```
 

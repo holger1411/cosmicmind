@@ -110,7 +110,7 @@ cosmicmind/
 You need Node.js 20 or newer. In the project that should get a wiki:
 
 ```bash
-curl -O https://raw.githubusercontent.com/holger1411/cosmicmind/main/cosmicmind.mjs
+curl -LO https://github.com/holger1411/cosmicmind/releases/latest/download/cosmicmind.mjs
 node cosmicmind.mjs init docs-wiki --title "My project"
 ```
 
@@ -186,7 +186,7 @@ Step-by-step walkthrough:
 ## How the agent works
 
 CosmicMind is **agent-neutral at the conceptual level** but the
-reference implementation is Anthropic's **Claude Code** CLI. The
+reference implementation is Anthropic's **Claude Code**. The
 contract lives in [`CLAUDE.md`](./CLAUDE.md) and specifies:
 
 - The **Progressive Disclosure** 3-stage loading protocol
@@ -201,8 +201,8 @@ contract lives in [`CLAUDE.md`](./CLAUDE.md) and specifies:
   the generated JSON, no Obsidian wikilinks, etc.).
 
 Any LLM agent with comparable file-level tool use can maintain a
-CosmicMind wiki — you will just need to translate `CLAUDE.md` into
-that agent's tool vocabulary.
+CosmicMind wiki. For agents that look for `AGENTS.md`, link it to the
+contract: `ln -s CLAUDE.md AGENTS.md`.
 
 ## Design reading
 
@@ -224,9 +224,14 @@ be scannable.
 CosmicMind is an extension of the "LLM Wiki" pattern proposed in
 [Andrej Karpathy's April 2026 gist][karpathy-gist]. The gist is
 the philosophy; CosmicMind is one concrete implementation. Other
-implementations Karpathy's gist references (SwarmVault, sage-wiki,
-quicky-wiki, llm-context-base, codesight) are sibling experiments
-in the same space.
+implementations, presented by their authors in the comments below the gist
+(SwarmVault, sage-wiki, quicky-wiki, llm-context-base, codesight), are
+sibling experiments in the same space.
+
+## Changes
+
+See the [changelog](./CHANGELOG.md) and the
+[releases](https://github.com/holger1411/cosmicmind/releases).
 
 ## License
 

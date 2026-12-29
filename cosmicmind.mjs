@@ -11743,7 +11743,7 @@ async function initUnit(opts) {
 }
 
 // scripts/cli.ts
-var VERSION = true ? "0.2.0" : "dev";
+var VERSION = true ? "2.0.0" : "dev";
 var HELP = `CosmicMind ${VERSION}: a Markdown wiki that an LLM agent maintains.
 
 Usage: node cosmicmind.mjs <command> [options]
