@@ -3,7 +3,7 @@ title: "The Ingest Workflow"
 publish: true
 type: note
 tags: [workflow, howto, ingest]
-summary: "Five-stage workflow the agent runs whenever a new source enters the wiki — the operational core of day-to-day CosmicMind maintenance."
+summary: "What the agent does with a new source, in five stages from the inbox to the finished page."
 covers:
   - inbox-capture
   - processed-files
@@ -16,7 +16,7 @@ aliases:
   - "Ingest"
   - "Ingest workflow"
 created: 2026-04-08
-updated: 2026-12-25
+updated: 2026-12-29
 ---
 
 The **ingest workflow** is the five-stage sequence the maintaining

@@ -3,7 +3,7 @@ title: "Anatomy of CLAUDE.md"
 publish: true
 type: note
 tags: [reference, workflow, agent, claude-md]
-summary: "Section-by-section walkthrough of CLAUDE.md — the normative agent contract that turns CosmicMind from a directory layout into a working system."
+summary: "The rules the agent works by, section by section."
 covers:
   - agent-contract
   - stage-0-scope
@@ -14,7 +14,7 @@ covers:
 aliases:
   - "CLAUDE.md"
 created: 2026-04-08
-updated: 2026-12-25
+updated: 2026-12-29
 ---
 
 `CLAUDE.md` at the project root is the **normative workflow

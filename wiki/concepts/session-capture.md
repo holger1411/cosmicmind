@@ -3,11 +3,11 @@ title: "Session Capture"
 publish: true
 type: concept
 tags: [workflow, llm-agent, authoring]
-summary: "How cosmicmind capture turns a finished agent session into wiki pages, and why nothing it writes is public or final until a human has read it."
+summary: "Turn a finished agent session into draft pages. Nothing becomes public until a person has read it."
 covers: [staging-copy, secret-redaction, provenance, review-flow, capture-marker]
 aliases: ["Self-capture", "cosmicmind capture"]
 created: 2026-12-25
-updated: 2026-12-25
+updated: 2026-12-29
 sources:
   - type: local
     title: "Self-capture core design"

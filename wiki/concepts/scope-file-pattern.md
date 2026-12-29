@@ -3,7 +3,7 @@ title: "The Scope-File Pattern"
 publish: true
 type: concept
 tags: [concept, architecture, scoping, schema]
-summary: "The idea that every LLM-maintained wiki should carry an explicit, human-authored 'what is this wiki for?' declaration — read as Stage 0 of every operation."
+summary: "One file, written by a person, says what the wiki is about and what belongs in it. The agent reads it before anything else."
 covers:
   - wiki-scope-md
   - stage-0
@@ -19,7 +19,7 @@ aliases:
   - "_scope.md"
   - "Scope declaration"
 created: 2026-04-08
-updated: 2026-06-11
+updated: 2026-12-29
 sources:
   - type: url
     title: "wiki/_scope.md (this wiki)"
@@ -138,7 +138,7 @@ section-specific.
 anywhere it's mentioned."*
 
 Aggressive wikis prioritise linkability. Each concept is atomic and
-reusable. The scope file you are inside right now is aggressive —
+reusable. The scope of this wiki is aggressive —
 because documentation benefits from each architectural idea being
 its own page that can be referenced from many others.
 

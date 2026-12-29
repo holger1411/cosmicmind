@@ -3,7 +3,7 @@ title: "Manifest-Driven Retrieval"
 publish: true
 type: concept
 tags: [concept, architecture, manifest, protocol]
-summary: "The idea that an LLM agent should navigate a wiki via a rich JSON index of page signals before touching any page bodies — CosmicMind's take on 'index before content'."
+summary: "How an agent finds the right pages from one generated index, without opening any of them."
 covers:
   - manifest-json-schema
   - relevance-signals
@@ -16,7 +16,7 @@ aliases:
   - "Manifest-driven scan"
   - "Index-first retrieval"
 created: 2026-04-08
-updated: 2026-12-25
+updated: 2026-12-29
 sources:
   - type: url
     title: "CLAUDE.md — Stage 1 Manifest Scan"
@@ -115,9 +115,8 @@ read, one scan, one narrowing pass.
 - **Not a full-text index.** Body content is not in the manifest.
   The bodies live in the Markdown files and are only loaded in
   Stage 3.
-- **Not a replacement for search.** Users might still want
-  full-text search at the rendered-site level (Astro can add
-  Pagefind for this). Manifest-driven retrieval is specifically
+- **Not a replacement for search.** The website has a full-text
+  search for people (Pagefind, built into the site). Manifest-driven retrieval is specifically
   about the **agent's** loading decisions, not the human reader's.
 - **Not a graph query engine.** Backlinks and tag co-occurrence
   exist as simple static fields, not as a queryable graph. This is
@@ -146,8 +145,8 @@ as **the one sentence that has to sell the page to a scanner**.
 
 - Manifest-driven retrieval is Stage 1 of the broader
   [Progressive Disclosure protocol](./progressive-disclosure-for-machines.md).
-- The manifest schema lives in
-  [`node cosmicmind.mjs manifest`](../notes/manifest-schema.md).
+- Every field is described in the
+  [manifest schema reference](../notes/manifest-schema.md).
 - The technique is one of the concrete additions CosmicMind makes
   on top of [Karpathy's LLM Wiki gist](../entities/andrej-karpathy.md)
   — the gist described an index file but didn't specify its

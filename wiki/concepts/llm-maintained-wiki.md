@@ -3,7 +3,7 @@ title: "The LLM-Maintained Wiki Pattern"
 publish: true
 type: concept
 tags: [concept, architecture, pattern, llm-agent]
-summary: "The general pattern — articulated by Karpathy — of building a persistent, compounding knowledge base that an LLM agent maintains as its primary artefact rather than re-deriving on every query."
+summary: "The idea behind CosmicMind: an agent compiles knowledge into a wiki once and keeps it current, instead of searching raw documents again for every question."
 covers:
   - compilation-over-retrieval
   - three-layer-architecture
@@ -17,7 +17,7 @@ aliases:
   - "LLM wiki"
   - "LLM-managed knowledge base"
 created: 2026-04-08
-updated: 2026-06-11
+updated: 2026-12-29
 sources:
   - type: url
     title: "LLM Wiki (Andrej Karpathy, Gist)"
@@ -38,8 +38,8 @@ classical RAG (retrieval-augmented generation). Where RAG re-derives
 knowledge on demand from unchanging source material, the
 LLM-maintained wiki **compiles** knowledge once and keeps it
 current, folding each new source into the existing structure.
-[CosmicMind](../topics/cosmicmind.md) is one implementation of the
-pattern; [Progressive Disclosure](./progressive-disclosure-for-machines.md)
+[CosmicMind](../topics/cosmicmind.md) is one of
+[several implementations](../entities/andrej-karpathy.md#other-implementations); [Progressive Disclosure](./progressive-disclosure-for-machines.md)
 is CosmicMind's specific extension that makes the pattern scalable
 past a few hundred pages.
 

@@ -1,6 +1,5 @@
 import { unified } from '@astrojs/markdown-remark';
 import { defineConfig } from 'astro/config';
-import tailwindcss from '@tailwindcss/vite';
 import rehypeRaw from 'rehype-raw';
 import rehypeSanitize from 'rehype-sanitize';
 import rehypeSlug from 'rehype-slug';
@@ -8,17 +7,26 @@ import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import { remarkDropUnreviewed } from './src/lib/remark-drop-unreviewed.mjs';
 import { remarkRewriteLinks } from './src/lib/remark-rewrite-links.mjs';
 import { sanitizeSchema } from './src/lib/sanitize-schema.mjs';
-import { hasSiteUrl, siteUrl, socialImage, wikiDir } from './unit.mjs';
+import { hasSiteUrl, nav, repoUrl, siteUrl, socialImage, wikiDir } from './unit.mjs';
 
 // Code in src/ is bundled, so it cannot locate the unit's config by itself.
 process.env.COSMICMIND_WIKI_DIR = wikiDir;
 process.env.COSMICMIND_HAS_SITE_URL = hasSiteUrl ? '1' : '';
 process.env.COSMICMIND_SOCIAL_IMAGE = socialImage ?? '';
+process.env.COSMICMIND_REPO = repoUrl ?? '';
+process.env.COSMICMIND_NAV = JSON.stringify(nav);
+
+/** Black on white; global.css maps both colours for dark mode. */
+const mono = {
+  name: 'mono',
+  type: 'light',
+  colors: { 'editor.background': '#ffffff', 'editor.foreground': '#171717' },
+  tokenColors: [{ scope: ['comment', 'punctuation.definition.comment'], settings: { foreground: '#666666' } }],
+};
 
 export default defineConfig({
   site: siteUrl,
   vite: {
-    plugins: [tailwindcss()],
     resolve: { alias: { '@wiki': wikiDir } },
     server: { fs: { allow: ['.', wikiDir] } },
   },
@@ -41,8 +49,7 @@ export default defineConfig({
       ],
     }),
     shikiConfig: {
-      theme: 'github-dark-dimmed',
-      wrap: true,
+      theme: mono,
     },
   },
 });

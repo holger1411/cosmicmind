@@ -3,11 +3,11 @@ title: "Headless Mode"
 publish: true
 type: concept
 tags: [architecture, protocol, authoring]
-summary: "CosmicMind's two operating modes — an embeddable headless docs layer and the optional Astro website — selected by cosmicmind.config.json."
+summary: "Run CosmicMind without a website, as documentation inside another project. The website can be added later."
 covers: [cosmicmind-config, add-site, mode-switch, embeddable-docs]
 aliases: ["Headless CosmicMind", "Docs-only mode"]
 created: 2026-05-31
-updated: 2026-12-25
+updated: 2026-12-29
 sources:
   - type: local
     title: "Headless Mode design spec"
@@ -37,7 +37,8 @@ agent-navigable documentation layer — see the
 
 A `cosmicmind.config.json` file at the unit root declares the mode
 (`headless` or `site`), the content paths, and optionally `site.url`, the
-public address, and `site.image`, a picture for link previews. Tooling and the maintaining agent both read it. Because the
+public address, `site.image`, a picture for link previews, and `site.nav`,
+the chapters of the sidebar. Tooling and the maintaining agent both read it. Because the
 generator resolves its paths from this file (not from a repo root), the
 identical unit works as a standalone repo or as a `docs-wiki/` subfolder
 in someone else's project, without colliding with the host `package.json`.

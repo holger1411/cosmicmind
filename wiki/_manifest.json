@@ -1,14 +1,14 @@
 {
   "$schema": "https://cosmicmind-wiki.vercel.app/manifest.schema.json",
-  "generated": "2026-12-26T06:28:22.299Z",
+  "generated": "2026-12-29T13:38:08.861Z",
   "site": {
-    "title": "CosmicMind — Documentation & Demo Wiki",
-    "description": "This wiki is a self-referential instance of CosmicMind itself. It documents the project's architecture, influences, dependencies, workflows, and usage — and it ships as the demo content that a freshly cloned repo renders out of the box. A reader who walks through the pages learns how CosmicMind works by watching CosmicMind work.",
+    "title": "CosmicMind Docs",
+    "description": "CosmicMind is a Markdown wiki that an AI agent maintains, and that it can search without reading all of it. These docs are such a wiki.",
     "url": "https://your-wiki.example.com"
   },
   "scope": {
-    "title": "CosmicMind — Documentation & Demo Wiki",
-    "subject": "This wiki is a self-referential instance of CosmicMind itself. It documents the project's architecture, influences, dependencies, workflows, and usage — and it ships as the demo content that a freshly cloned repo renders out of the box. A reader who walks through the pages learns how CosmicMind works by watching CosmicMind work.",
+    "title": "CosmicMind Docs",
+    "subject": "CosmicMind is a Markdown wiki that an AI agent maintains, and that it can search without reading all of it. These docs are such a wiki.",
     "granularity": "aggressive",
     "default_types": {
       "concept": "concept",
@@ -49,7 +49,7 @@
     "total_pages": 16,
     "published": 15,
     "drafts": 1,
-    "total_words": 11924,
+    "total_words": 12276,
     "tag_count": 27
   },
   "pages": [
@@ -62,7 +62,7 @@
         "protocol",
         "authoring"
       ],
-      "summary": "CosmicMind's two operating modes — an embeddable headless docs layer and the optional Astro website — selected by cosmicmind.config.json.",
+      "summary": "Run CosmicMind without a website, as documentation inside another project. The website can be added later.",
       "covers": [
         "cosmicmind-config",
         "add-site",
@@ -74,8 +74,8 @@
         "Docs-only mode"
       ],
       "created": "2026-05-31",
-      "updated": "2026-12-25",
-      "word_count": 419,
+      "updated": "2026-12-29",
+      "word_count": 425,
       "heading_count": 4,
       "backlink_count": 2,
       "has_sources": true,
@@ -91,7 +91,7 @@
         "pattern",
         "llm-agent"
       ],
-      "summary": "The general pattern — articulated by Karpathy — of building a persistent, compounding knowledge base that an LLM agent maintains as its primary artefact rather than re-deriving on every query.",
+      "summary": "The idea behind CosmicMind: an agent compiles knowledge into a wiki once and keeps it current, instead of searching raw documents again for every question.",
       "covers": [
         "compilation-over-retrieval",
         "three-layer-architecture",
@@ -107,8 +107,8 @@
         "LLM-managed knowledge base"
       ],
       "created": "2026-04-08",
-      "updated": "2026-06-11",
-      "word_count": 1032,
+      "updated": "2026-12-29",
+      "word_count": 1031,
       "heading_count": 11,
       "backlink_count": 7,
       "has_sources": true,
@@ -124,7 +124,7 @@
         "manifest",
         "protocol"
       ],
-      "summary": "The idea that an LLM agent should navigate a wiki via a rich JSON index of page signals before touching any page bodies — CosmicMind's take on 'index before content'.",
+      "summary": "How an agent finds the right pages from one generated index, without opening any of them.",
       "covers": [
         "manifest-json-schema",
         "relevance-signals",
@@ -139,8 +139,8 @@
         "Index-first retrieval"
       ],
       "created": "2026-04-08",
-      "updated": "2026-12-25",
-      "word_count": 958,
+      "updated": "2026-12-29",
+      "word_count": 956,
       "heading_count": 7,
       "backlink_count": 3,
       "has_sources": true,
@@ -156,7 +156,7 @@
         "protocol",
         "progressive-disclosure"
       ],
-      "summary": "The core architectural insight of CosmicMind: an LLM agent should load wiki content in three stages — manifest → TOC → body — rather than all at once.",
+      "summary": "How an agent reads a large wiki step by step: first the index, then the headings, then only the text it needs.",
       "covers": [
         "three-stage-loading",
         "manifest-scan",
@@ -166,16 +166,17 @@
         "heading-count-signal",
         "catalog-granularity-interaction",
         "stage-0-scope-read",
-        "quick-reference-tier"
+        "quick-reference-tier",
+        "agent-skills"
       ],
       "aliases": [
         "Progressive Disclosure",
         "3-stage loading"
       ],
       "created": "2026-04-08",
-      "updated": "2026-12-25",
-      "word_count": 1254,
-      "heading_count": 12,
+      "updated": "2026-12-29",
+      "word_count": 1384,
+      "heading_count": 13,
       "backlink_count": 12,
       "has_sources": true,
       "publish": true
@@ -190,7 +191,7 @@
         "scoping",
         "schema"
       ],
-      "summary": "The idea that every LLM-maintained wiki should carry an explicit, human-authored 'what is this wiki for?' declaration — read as Stage 0 of every operation.",
+      "summary": "One file, written by a person, says what the wiki is about and what belongs in it. The agent reads it before anything else.",
       "covers": [
         "wiki-scope-md",
         "stage-0",
@@ -208,8 +209,8 @@
         "Scope declaration"
       ],
       "created": "2026-04-08",
-      "updated": "2026-06-11",
-      "word_count": 1063,
+      "updated": "2026-12-29",
+      "word_count": 1060,
       "heading_count": 11,
       "backlink_count": 6,
       "has_sources": true,
@@ -224,7 +225,7 @@
         "llm-agent",
         "authoring"
       ],
-      "summary": "How cosmicmind capture turns a finished agent session into wiki pages, and why nothing it writes is public or final until a human has read it.",
+      "summary": "Turn a finished agent session into draft pages. Nothing becomes public until a person has read it.",
       "covers": [
         "staging-copy",
         "secret-redaction",
@@ -237,10 +238,10 @@
         "cosmicmind capture"
       ],
       "created": "2026-12-25",
-      "updated": "2026-12-25",
+      "updated": "2026-12-29",
       "word_count": 304,
       "heading_count": 3,
-      "backlink_count": 6,
+      "backlink_count": 7,
       "has_sources": true,
       "publish": true
     },
@@ -253,23 +254,23 @@
         "llm-agent",
         "prior-art"
       ],
-      "summary": "AI researcher (ex-Tesla, ex-OpenAI, ex-Stanford) whose April 2026 gist 'LLM Wiki' is the primary upstream inspiration for CosmicMind's architecture.",
+      "summary": "AI researcher and OpenAI co-founder, at Anthropic since May 2026. His gist 'LLM Wiki' is the idea CosmicMind implements.",
       "covers": [
         "llm-wiki-gist",
         "three-layer-architecture",
         "compilation-over-retrieval",
         "persistent-compounding-artefact",
         "human-llm-division-of-labor",
-        "swarmvault",
-        "sage-wiki",
-        "tolkien-gateway-reference"
+        "anthropic-pretraining",
+        "eureka-labs",
+        "community-implementations"
       ],
       "aliases": [
         "Karpathy"
       ],
       "created": "2026-04-08",
-      "updated": "2026-06-11",
-      "word_count": 593,
+      "updated": "2026-12-29",
+      "word_count": 606,
       "heading_count": 6,
       "backlink_count": 7,
       "has_sources": true,
@@ -285,13 +286,14 @@
         "framework",
         "stack"
       ],
-      "summary": "Content-focused web framework CosmicMind uses to render the wiki/ directory into a fast static site — same Markdown files, no sync step.",
+      "summary": "The web framework that turns the wiki folder into this website.",
       "covers": [
         "content-collections",
         "zero-javascript-by-default",
         "mdx-support",
         "islands-architecture",
-        "astro-6",
+        "astro-7",
+        "cloudflare",
         "remark-rehype-pipeline",
         "rehype-slug"
       ],
@@ -300,8 +302,8 @@
         "AstroJS"
       ],
       "created": "2026-04-08",
-      "updated": "2026-12-25",
-      "word_count": 618,
+      "updated": "2026-12-29",
+      "word_count": 680,
       "heading_count": 5,
       "backlink_count": 3,
       "has_sources": true,
@@ -317,22 +319,22 @@
         "workflow",
         "stack"
       ],
-      "summary": "Anthropic's CLI coding agent — the LLM implementation that reads CLAUDE.md and actually maintains the wiki day-to-day.",
+      "summary": "Anthropic's coding agent, and the one CosmicMind is developed with.",
       "covers": [
         "claude-md-contract",
-        "anthropic-cli",
+        "agents-md",
         "tool-use-pattern",
         "progressive-disclosure-consumer",
-        "opus-sonnet-haiku"
+        "model-choice"
       ],
       "aliases": [
         "Claude Code CLI"
       ],
       "created": "2026-04-08",
-      "updated": "2026-12-25",
-      "word_count": 681,
+      "updated": "2026-12-29",
+      "word_count": 736,
       "heading_count": 6,
-      "backlink_count": 5,
+      "backlink_count": 6,
       "has_sources": true,
       "publish": true
     },
@@ -371,7 +373,7 @@
         "agent",
         "claude-md"
       ],
-      "summary": "Section-by-section walkthrough of CLAUDE.md — the normative agent contract that turns CosmicMind from a directory layout into a working system.",
+      "summary": "The rules the agent works by, section by section.",
       "covers": [
         "agent-contract",
         "stage-0-scope",
@@ -384,7 +386,7 @@
         "CLAUDE.md"
       ],
       "created": "2026-04-08",
-      "updated": "2026-12-25",
+      "updated": "2026-12-29",
       "word_count": 914,
       "heading_count": 14,
       "backlink_count": 5,
@@ -401,7 +403,7 @@
         "installation",
         "reference"
       ],
-      "summary": "Create your own wiki with one command, ingest a first source, and run this demo as a website.",
+      "summary": "Create your own wiki with one command, add a first source, and run this demo as a website.",
       "covers": [
         "npm-install-all",
         "init-command",
@@ -416,9 +418,9 @@
         "Quickstart"
       ],
       "created": "2026-04-08",
-      "updated": "2026-12-25",
-      "word_count": 801,
-      "heading_count": 14,
+      "updated": "2026-12-29",
+      "word_count": 895,
+      "heading_count": 15,
       "backlink_count": 2,
       "has_sources": false,
       "publish": true
@@ -432,7 +434,7 @@
         "howto",
         "ingest"
       ],
-      "summary": "Five-stage workflow the agent runs whenever a new source enters the wiki — the operational core of day-to-day CosmicMind maintenance.",
+      "summary": "What the agent does with a new source, in five stages from the inbox to the finished page.",
       "covers": [
         "inbox-capture",
         "processed-files",
@@ -447,10 +449,10 @@
         "Ingest workflow"
       ],
       "created": "2026-04-08",
-      "updated": "2026-12-25",
+      "updated": "2026-12-29",
       "word_count": 847,
       "heading_count": 9,
-      "backlink_count": 5,
+      "backlink_count": 6,
       "has_sources": false,
       "publish": true
     },
@@ -463,7 +465,7 @@
         "manifest",
         "architecture"
       ],
-      "summary": "Field-by-field reference for wiki/_manifest.json — what the generator produces, why each field exists, and how agents are expected to use it.",
+      "summary": "Every field of the generated index, and what an agent uses it for.",
       "covers": [
         "manifest-command",
         "site-stats",
@@ -475,7 +477,7 @@
         "_manifest.json schema"
       ],
       "created": "2026-04-08",
-      "updated": "2026-12-25",
+      "updated": "2026-12-29",
       "word_count": 669,
       "heading_count": 9,
       "backlink_count": 5,
@@ -492,7 +494,7 @@
         "architecture",
         "toc"
       ],
-      "summary": "Format and use of wiki/_toc.json — per-page heading index powering Stage 2 of Progressive Disclosure.",
+      "summary": "The generated list of headings per page, for reading single sections.",
       "covers": [
         "per-page-toc",
         "heading-slugs",
@@ -504,7 +506,7 @@
         "_toc.json"
       ],
       "created": "2026-04-08",
-      "updated": "2026-12-25",
+      "updated": "2026-12-29",
       "word_count": 494,
       "heading_count": 6,
       "backlink_count": 3,
@@ -521,7 +523,7 @@
         "overview",
         "project"
       ],
-      "summary": "An open-source LLM-maintained wiki compiler: the same Markdown directory is edited by an agent (via CLAUDE.md) and rendered by Astro, with no sync step in between.",
+      "summary": "The whole system on one page: the problem it solves, its three layers, and how agent, wiki and website fit together.",
       "covers": [
         "llm-maintained-wiki",
         "progressive-disclosure",
@@ -539,8 +541,8 @@
         "cosmicmind"
       ],
       "created": "2026-04-08",
-      "updated": "2026-12-25",
-      "word_count": 936,
+      "updated": "2026-12-29",
+      "word_count": 934,
       "heading_count": 9,
       "backlink_count": 7,
       "has_sources": true,

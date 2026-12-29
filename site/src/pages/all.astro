@@ -1,16 +1,15 @@
 ---
 import Base from '../layouts/Base.astro';
-import PageList from '../components/PageList.astro';
+import PageTable from '../components/PageTable.astro';
 import { getPublishedPages } from '../lib/pages';
 
-const entries = await getPublishedPages();
-entries.sort((a, b) => a.data.title.localeCompare(b.data.title));
+const entries = (await getPublishedPages()).sort((a, b) => a.data.title.localeCompare(b.data.title));
 ---
 
 <Base title="All pages">
-  <main class="mx-auto max-w-3xl px-6 py-10">
-    <h1 class="text-3xl font-bold mb-2">All pages</h1>
-    <p class="text-ink-muted mb-8">{entries.length} published pages</p>
-    <PageList entries={entries} />
-  </main>
+  <header class="page-head">
+    <h1>All pages</h1>
+    <p class="lead">{entries.length} published pages, in alphabetical order.</p>
+  </header>
+  <PageTable entries={entries} />
 </Base>

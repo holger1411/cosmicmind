@@ -3,27 +3,37 @@ title: "Claude Code"
 publish: true
 type: entity
 tags: [tool, llm-agent, workflow, stack]
-summary: "Anthropic's CLI coding agent — the LLM implementation that reads CLAUDE.md and actually maintains the wiki day-to-day."
+summary: "Anthropic's coding agent, and the one CosmicMind is developed with."
 covers:
   - claude-md-contract
-  - anthropic-cli
+  - agents-md
   - tool-use-pattern
   - progressive-disclosure-consumer
-  - opus-sonnet-haiku
+  - model-choice
 aliases:
   - "Claude Code CLI"
 created: 2026-04-08
-updated: 2026-12-25
+updated: 2026-12-29
 sources:
   - type: url
     title: "Claude Code"
     url: "https://claude.com/claude-code"
     authors: ["Anthropic"]
     accessed: 2026-04-08
+  - type: url
+    title: "How Claude remembers your project"
+    url: "https://code.claude.com/docs/en/memory"
+    authors: ["Anthropic"]
+    accessed: 2026-12-29
+  - type: url
+    title: "Model configuration"
+    url: "https://code.claude.com/docs/en/model-config"
+    authors: ["Anthropic"]
+    accessed: 2026-12-29
 ---
 
-**Claude Code** is Anthropic's official CLI coding agent, powered by
-the Claude model family. Inside [CosmicMind](../topics/cosmicmind.md)
+**Claude Code** is Anthropic's coding agent. It runs in the terminal, in
+IDEs, as a desktop app and on the web. Inside [CosmicMind](../topics/cosmicmind.md)
 it plays the role of the **maintaining LLM** — the actor described
 abstractly in
 [Andrej Karpathy's LLM Wiki gist](./andrej-karpathy.md) and
@@ -38,11 +48,11 @@ project is developed against.
 
 ## Quick Reference
 
-- Anthropic's official CLI coding agent; the **reference maintaining LLM** for CosmicMind.
+- Anthropic's coding agent (terminal, IDE, desktop, web); the **reference maintaining agent** for CosmicMind.
 - Reads `CLAUDE.md` as a normative contract: Progressive Disclosure, ingest workflow, publishing rules.
 - Required capabilities: file-level tool use (`Read`/`Edit`/`Write`), command execution (`Bash`), persistent session context.
-- Model tiers: Opus for ambiguous ingests and lint passes, Sonnet for routine updates, Haiku for mechanical jobs.
-- Not strictly required — any agent with comparable tool use can run the contract after translating the tool vocabulary.
+- Model choice: a larger model for ambiguous ingests and lint passes, a smaller one for routine and mechanical work.
+- Not strictly required: any agent with comparable tools can run the contract. Many read `AGENTS.md`; link it to `CLAUDE.md`.
 
 ## What Claude Code brings to the contract
 
@@ -64,8 +74,11 @@ into a "project an LLM actually works on."
 
 ## How it consumes `CLAUDE.md`
 
-At session start, Claude Code loads `CLAUDE.md` from the project
-root as normative instructions. The file defines:
+At session start, Claude Code loads `CLAUDE.md` from the working directory
+and the folders above it as instructions. A `CLAUDE.md` in a subfolder is
+loaded once the agent works on a file there. That is what makes an embedded
+`docs-wiki/` work: its contract applies when the agent opens the wiki. The
+file defines:
 
 - The directory structure and role of each folder.
 - The 3-stage [Progressive Disclosure](../concepts/progressive-disclosure-for-machines.md)
@@ -83,38 +96,36 @@ contract to a different agent means either mapping those tool names
 or rewriting the contract — the concepts transfer, but the verbs
 need adjusting.
 
-## Model tier
+## Which model
 
-Claude Code can run on any model in the Claude family. For
-CosmicMind maintenance, the relevant trade-off is:
+The names and versions change faster than this page; the
+[model documentation](https://code.claude.com/docs/en/model-config) lists the
+current ones. What stays is the kind of work:
 
-| Model | When it's the right choice |
+| Work on the wiki | Model |
 |---|---|
-| **Opus** | Ingesting ambiguous sources, writing new concept pages, deciding spinoff boundaries, lint/audit passes |
-| **Sonnet** | Routine ingests, well-defined page updates, backlink fixes |
-| **Haiku** | Mechanical jobs (tag renames, link rewrites, manifest regenerations) |
+| Ambiguous sources, new concept pages, spinoff decisions, lint passes | A large one, such as Opus |
+| Routine ingests, clear page updates | A medium one, such as Sonnet |
+| Renaming tags, fixing links | A small one, such as Haiku |
 
-The 1M-token context window available on Opus and Sonnet 4.6 is
-relevant for CosmicMind specifically: it means the whole `wiki/`
-directory usually fits in context even for medium-sized wikis,
-reducing the pressure on Progressive Disclosure — though the
-protocol remains the correct discipline at scale.
+Current models have a context window of 1 million tokens, so a medium-sized
+wiki would fit in it whole. [Progressive Disclosure](../concepts/progressive-disclosure-for-machines.md)
+still pays off: every token read costs time and money on each request, and an
+agent that has read only what matters has less to confuse it.
 
 ## Not strictly required
 
-CosmicMind's design is **agent-neutral at the contract level**. The
-folder layout, manifest schema, Progressive Disclosure protocol,
-and publishing rules are all described in language that does not
-assume Claude Code. If you want to maintain a CosmicMind wiki with
-a different agent (Cursor, Aider, a custom OpenAI-based CLI), you
-can — but you will need to:
+The folder layout, the sidecars and the CLI do not depend on Claude Code. To
+use another agent, it needs to:
 
-1. Rewrite or translate `CLAUDE.md` to that agent's tool vocabulary.
-2. Make sure the agent has file-level tool use comparable to
-   `Read`/`Edit`/`Write`.
-3. Give it a way to run `node cosmicmind.mjs manifest`.
+1. **Find the contract.** Codex and many others read `AGENTS.md` instead of
+   `CLAUDE.md`. In the wiki's folder, `ln -s CLAUDE.md AGENTS.md` serves both.
+   Claude Code reads `AGENTS.md` too, if there is no `CLAUDE.md`.
+2. **Read and edit files** in a way comparable to `Read`, `Edit` and `Write`.
+3. **Run commands**, for `node cosmicmind.mjs`.
 
-Everything else transfers unchanged.
+[Session capture](../concepts/session-capture.md) is the exception: it calls
+`claude` and reads Claude Code's transcripts.
 
 ## Connections
 

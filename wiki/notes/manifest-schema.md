@@ -3,7 +3,7 @@ title: "Manifest Schema Reference"
 publish: true
 type: note
 tags: [reference, manifest, architecture]
-summary: "Field-by-field reference for wiki/_manifest.json — what the generator produces, why each field exists, and how agents are expected to use it."
+summary: "Every field of the generated index, and what an agent uses it for."
 covers:
   - manifest-command
   - site-stats
@@ -13,7 +13,7 @@ covers:
 aliases:
   - "_manifest.json schema"
 created: 2026-04-08
-updated: 2026-12-25
+updated: 2026-12-29
 ---
 
 This note is a reference for `wiki/_manifest.json` — the generated

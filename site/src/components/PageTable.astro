@@ -1,0 +1,28 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  entries: CollectionEntry<'wiki'>[];
+}
+
+const { entries } = Astro.props;
+const day = (d?: Date) => d?.toISOString().slice(0, 10);
+---
+
+<table class="pages">
+  <thead>
+    <tr><th scope="col">Page</th><th scope="col">Type</th><th scope="col">Updated</th></tr>
+  </thead>
+  <tbody>
+    {entries.map(({ id, data }) => (
+      <tr>
+        <td>
+          <a href={`/${id}/`}>{data.title}</a>
+          {data.summary && <p>{data.summary}</p>}
+        </td>
+        <td>{data.type && <span class="badge">{data.type}</span>}</td>
+        <td><time>{day(data.updated ?? data.created)}</time></td>
+      </tr>
+    ))}
+  </tbody>
+</table>

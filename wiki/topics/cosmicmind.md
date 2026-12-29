@@ -3,7 +3,7 @@ title: "CosmicMind"
 publish: true
 type: topic
 tags: [topic, architecture, overview, project]
-summary: "An open-source LLM-maintained wiki compiler: the same Markdown directory is edited by an agent (via CLAUDE.md) and rendered by Astro, with no sync step in between."
+summary: "The whole system on one page: the problem it solves, its three layers, and how agent, wiki and website fit together."
 covers:
   - llm-maintained-wiki
   - progressive-disclosure
@@ -19,7 +19,7 @@ aliases:
   - "CosmicMind wiki compiler"
   - "cosmicmind"
 created: 2026-04-08
-updated: 2026-12-25
+updated: 2026-12-29
 sources:
   - type: url
     title: "CosmicMind README"
@@ -48,9 +48,9 @@ on [Astro](../entities/astro.md). A directory of Markdown files in
 fast static site — no sync step, no intermediate database, no
 symlinks. The project is a direct descendant of
 [Andrej Karpathy's April 2026 "LLM Wiki" gist](../entities/andrej-karpathy.md),
-extended with a single new idea —
-[Progressive Disclosure for Machines](../concepts/progressive-disclosure-for-machines.md) —
-that makes the pattern scalable past a few hundred pages. The wiki
+extended above all with
+[Progressive Disclosure for Machines](../concepts/progressive-disclosure-for-machines.md),
+which makes the pattern scale past a few hundred pages. The wiki
 you are reading is a self-referential instance of CosmicMind
 documenting CosmicMind: the demo content that ships with a fresh
 clone of the repo.
@@ -174,12 +174,12 @@ gist almost 1:1. The main additions are:
 
 | Gist concept | CosmicMind addition |
 |---|---|
-| "An index file helps navigation" | A **rich** `_manifest.json` schema designed specifically for LLM scanning |
-| "Operations: ingest, query, lint" | A numbered 5-stage ingest workflow, explicit query protocol, and lint reference |
+| `index.md`, one line per page | A **rich** `_manifest.json` schema designed specifically for LLM scanning |
+| Operations: ingest, query, lint | A numbered 5-stage ingest workflow, explicit query protocol, and lint reference |
 | (Not in gist) | [Progressive Disclosure](../concepts/progressive-disclosure-for-machines.md) — 3-stage manifest → TOC → body protocol |
 | (Not in gist) | [Scope-file pattern](../concepts/scope-file-pattern.md) — explicit, human-authored schema |
 | (Not in gist) | Generated backlink graph (`_backlinks.json`) |
-| "Schema / configuration document" | `CLAUDE.md` + `wiki/_scope.md` as separate, complementary files |
+| The schema, e.g. `CLAUDE.md` or `AGENTS.md` | `CLAUDE.md` + `wiki/_scope.md` as separate, complementary files |
 
 The gist is the philosophy. CosmicMind is one concrete way to run
 that philosophy in practice.

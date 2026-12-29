@@ -1,0 +1,19 @@
+---
+import { getNav } from '../lib/nav';
+
+const groups = await getNav();
+const here = Astro.url.pathname;
+---
+
+<nav aria-label="Documentation">
+  {groups.map((group) => (
+    <section class="nav-group">
+      <h2>{group.title}</h2>
+      <ul>
+        {group.links.map((link) => (
+          <li><a href={link.href} aria-current={link.href === here ? 'page' : undefined}>{link.label}</a></li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</nav>

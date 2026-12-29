@@ -3,7 +3,7 @@ title: "Getting Started with CosmicMind"
 publish: true
 type: note
 tags: [howto, workflow, installation, reference]
-summary: "Create your own wiki with one command, ingest a first source, and run this demo as a website."
+summary: "Create your own wiki with one command, add a first source, and run this demo as a website."
 covers:
   - npm-install-all
   - init-command
@@ -16,7 +16,7 @@ aliases:
   - "Installation"
   - "Quickstart"
 created: 2026-04-08
-updated: 2026-12-25
+updated: 2026-12-29
 ---
 
 There are two ways to start: create an empty wiki inside a project you
@@ -106,10 +106,31 @@ If you are using Claude Code:
 4. You can now ask the agent to "ingest the inbox," "add a page
    about X," "lint the wiki for broken links," etc.
 
-If you are using a different agent, you will need to either
-rewrite `CLAUDE.md` for your agent's tool vocabulary or make sure
-the agent has comparable file-level tool use (read, write, grep,
-bash).
+Many other agents, such as Codex, look for `AGENTS.md`. Give them the same
+contract with `ln -s CLAUDE.md AGENTS.md`. They need comparable tools: read,
+write, search, and run commands.
+
+## Arranging the website
+
+New pages appear in the sidebar on their own, grouped by type. To put them in
+an order that suits your readers, name chapters in `cosmicmind.config.json`:
+
+```json
+{
+  "site": {
+    "nav": [
+      { "title": "Start", "pages": ["notes/getting-started"] },
+      { "title": "Concepts", "pages": [
+        { "page": "concepts/scope-file-pattern", "label": "Scope file" }
+      ] }
+    ]
+  }
+}
+```
+
+The first page of the first chapter becomes the button on the home page. Pages
+you do not list stay grouped by type below, and drafts never appear.
+`"repo"` next to `"nav"` adds a link to your repository.
 
 ## Publishing your wiki
 

@@ -6,6 +6,85 @@
   },
   "site": {
     "enabled": true,
-    "image": "/cover.png"
+    "image": "/cover.png",
+    "repo": "https://github.com/holger1411/cosmicmind",
+    "nav": [
+      {
+        "title": "Start",
+        "pages": [
+          {
+            "page": "notes/getting-started",
+            "label": "Getting started"
+          },
+          {
+            "page": "topics/cosmicmind",
+            "label": "What CosmicMind is"
+          }
+        ]
+      },
+      {
+        "title": "Concepts",
+        "pages": [
+          {
+            "page": "concepts/llm-maintained-wiki",
+            "label": "LLM-maintained wiki"
+          },
+          {
+            "page": "concepts/progressive-disclosure-for-machines",
+            "label": "Progressive Disclosure"
+          },
+          {
+            "page": "concepts/manifest-driven-retrieval",
+            "label": "Manifest-driven retrieval"
+          },
+          {
+            "page": "concepts/scope-file-pattern",
+            "label": "Scope file"
+          }
+        ]
+      },
+      {
+        "title": "Working with it",
+        "pages": [
+          {
+            "page": "notes/ingest-workflow",
+            "label": "Ingest workflow"
+          },
+          {
+            "page": "concepts/session-capture",
+            "label": "Session capture"
+          },
+          {
+            "page": "concepts/headless-mode",
+            "label": "Headless mode"
+          }
+        ]
+      },
+      {
+        "title": "Reference",
+        "pages": [
+          {
+            "page": "notes/claude-md-anatomy",
+            "label": "CLAUDE.md"
+          },
+          {
+            "page": "notes/manifest-schema",
+            "label": "_manifest.json"
+          },
+          {
+            "page": "notes/toc-sidecar",
+            "label": "_toc.json"
+          }
+        ]
+      },
+      {
+        "title": "Background",
+        "pages": [
+          "entities/andrej-karpathy",
+          "entities/claude-code",
+          "entities/astro"
+        ]
+      }
+    ]
   }
 }

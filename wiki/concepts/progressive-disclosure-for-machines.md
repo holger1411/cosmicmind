@@ -3,7 +3,7 @@ title: "Progressive Disclosure for Machines"
 publish: true
 type: concept
 tags: [concept, architecture, protocol, progressive-disclosure]
-summary: "The core architectural insight of CosmicMind: an LLM agent should load wiki content in three stages — manifest → TOC → body — rather than all at once."
+summary: "How an agent reads a large wiki step by step: first the index, then the headings, then only the text it needs."
 covers:
   - three-stage-loading
   - manifest-scan
@@ -14,11 +14,12 @@ covers:
   - catalog-granularity-interaction
   - stage-0-scope-read
   - quick-reference-tier
+  - agent-skills
 aliases:
   - "Progressive Disclosure"
   - "3-stage loading"
 created: 2026-04-08
-updated: 2026-12-25
+updated: 2026-12-29
 sources:
   - type: url
     title: "CLAUDE.md — Progressive Disclosure section"
@@ -32,11 +33,16 @@ sources:
     year: 2026
     accessed: 2026-04-08
     local_id: "raw/processed/2026-04-08-karpathy-llm-wiki-gist.md"
+  - type: url
+    title: "Agent Skills overview"
+    url: "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview"
+    authors: ["Anthropic"]
+    accessed: 2026-12-29
 ---
 
 **Progressive Disclosure for Machines** is [CosmicMind](../topics/cosmicmind.md)'s
-core architectural insight and the one thing it contributes on top
-of [Karpathy's LLM Wiki gist](../entities/andrej-karpathy.md): an
+core architectural idea and its main addition to
+[Karpathy's LLM Wiki gist](../entities/andrej-karpathy.md): an
 agent maintaining or querying the wiki should load content in
 **three sequential stages** — the manifest, then per-page tables of
 contents, then bodies — instead of reading any bodies until it
@@ -206,6 +212,23 @@ need, then stop**. The manifest-TOC-body staging mirrors how a
 careful human reader approaches a reference book — skim the
 chapter list, skim the section headings in the interesting
 chapters, then actually read only the one section you came for.
+
+## The same idea elsewhere
+
+CosmicMind did not invent the principle. Interface designers have used the term
+for decades, and Anthropic describes its **Agent Skills** with it: a skill's
+name and description are always loaded, its instructions only when it is
+needed, and bundled files only when the instructions call for them.
+
+| Loaded | Agent Skills | CosmicMind |
+|---|---|---|
+| First | Name and description | Manifest entry |
+| When relevant | `SKILL.md` | Section list, Quick Reference |
+| When needed | Bundled files and scripts | Section or full page |
+
+The difference is what is being staged. Skills are instructions that someone
+wrote for the agent. A wiki is knowledge that grows, so CosmicMind generates
+the upper stages from the pages instead of asking anyone to maintain them.
 
 ## Connections
 

@@ -18,3 +18,15 @@ export const siteUrl = known ?? 'https://your-wiki.example.com';
 
 /** Picture for link previews, a path in site/public/. Optional. */
 export const socialImage = config.site?.image;
+
+/** Address of the source repository, linked in the header. Optional. */
+export const repoUrl = config.site?.repo;
+
+/**
+ * Chapters of the sidebar: [{ title, pages: ["notes/a", { page, label }] }].
+ * Optional; pages that no chapter names are grouped by type.
+ */
+export const nav = config.site?.nav ?? [];
+const pageOf = (item) => (typeof item === 'string' ? item : item?.page);
+if (!Array.isArray(nav) || !nav.every((c) => typeof c?.title === 'string' && Array.isArray(c.pages) && c.pages.every((p) => typeof pageOf(p) === 'string')))
+  throw new Error('cosmicmind.config.json: site.nav must look like [{ "title": "Start", "pages": ["notes/getting-started"] }]');

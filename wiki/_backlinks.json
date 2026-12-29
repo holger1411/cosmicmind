@@ -139,6 +139,11 @@
       "publish": true
     },
     {
+      "id": "entities/claude-code",
+      "title": "Claude Code",
+      "publish": true
+    },
+    {
       "id": "notes/canonization-protocol",
       "title": "Canonization Protocol (design note for self-capture)",
       "publish": false
@@ -353,6 +358,11 @@
       "publish": true
     },
     {
+      "id": "entities/andrej-karpathy",
+      "title": "Andrej Karpathy",
+      "publish": true
+    },
+    {
       "id": "notes/claude-md-anatomy",
       "title": "Anatomy of CLAUDE.md",
       "publish": true
@@ -372,6 +382,11 @@
     {
       "id": "concepts/session-capture",
       "title": "Session Capture",
+      "publish": true
+    },
+    {
+      "id": "entities/andrej-karpathy",
+      "title": "Andrej Karpathy",
       "publish": true
     },
     {

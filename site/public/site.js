@@ -1,0 +1,99 @@
+// Search and the marker in "On this page". The site works without either.
+// A file of its own, so that the Content-Security-Policy needs no inline scripts.
+
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+
+// ---- Search. The index is written by `pagefind` after `astro build`, so it
+// is missing in the dev server.
+let engine;
+const load = () => (engine ??= import('/pagefind/pagefind.js').then(async (pf) => (await pf.init(), pf)));
+
+/** An excerpt is HTML with <mark>. Take its text and the marks, nothing else. */
+const excerpt = (html) =>
+  [...new DOMParser().parseFromString(html, 'text/html').body.childNodes].map((n) =>
+    n.nodeName === 'MARK' ? el('mark', { textContent: n.textContent }) : n.textContent);
+
+function mountSearch(root) {
+  const input = el('input', { type: 'search', placeholder: 'Search the docs', autocomplete: 'off', spellcheck: false });
+  input.setAttribute('aria-label', 'Search the docs');
+  const status = el('p', { className: 'search-status' });
+  status.setAttribute('role', 'status');
+  const list = el('ul', { className: 'search-results' });
+  root.append(input, status, list);
+
+  input.addEventListener('focus', () => load().catch(() => {}), { once: true });
+  input.addEventListener('input', async () => {
+    const query = input.value.trim();
+    if (!query) return list.replaceChildren(), void (status.textContent = '');
+    try {
+      const found = await (await load()).debouncedSearch(query, {}, 120);
+      if (!found) return; // a newer search is running
+      const hits = await Promise.all(found.results.slice(0, 8).map((r) => r.data()));
+      if (input.value.trim() !== query) return;
+      const total = found.results.length;
+      status.textContent = total === 0 ? `Nothing found for “${query}”.` : `${total} ${total === 1 ? 'page' : 'pages'}`;
+      list.replaceChildren(...hits.map((hit) =>
+        el('li', {}, el('a', { href: hit.url }, el('strong', { textContent: hit.meta.title }), el('span', {}, ...excerpt(hit.excerpt))))));
+    } catch {
+      engine = undefined;
+      status.textContent = 'The search index is not available. `npm run build` creates it.';
+    }
+  });
+
+  root.addEventListener('keydown', (event) => {
+    const stops = [input, ...list.querySelectorAll('a')];
+    const at = stops.indexOf(document.activeElement);
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      stops[Math.min(Math.max(at + (event.key === 'ArrowDown' ? 1 : -1), 0), stops.length - 1)].focus();
+    } else if (event.key === 'Enter' && at === 0) {
+      stops[1]?.click();
+    }
+  });
+  return input;
+}
+
+const dialog = document.querySelector('.search-dialog');
+const onPage = document.querySelector('main [data-search]');
+const pageInput = onPage && mountSearch(onPage);
+let dialogInput;
+
+function openSearch() {
+  if (pageInput) return pageInput.focus();
+  dialogInput ??= mountSearch(dialog.querySelector('[data-search]'));
+  if (!dialog.open) dialog.showModal();
+  dialogInput.focus();
+  dialogInput.select();
+}
+
+const trigger = document.querySelector('.search-link');
+trigger.append(el('kbd', { textContent: /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K' }));
+trigger.addEventListener('click', (event) => {
+  if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+  event.preventDefault();
+  openSearch();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey)) event.preventDefault(), openSearch();
+});
+dialog.addEventListener('click', (event) => event.target === dialog && dialog.close());
+pageInput?.focus();
+
+// ---- "On this page": mark the section being read.
+const links = new Map([...document.querySelectorAll('.toc a')].map((a) => [decodeURIComponent(a.hash.slice(1)), a]));
+const headings = [...links.keys()].map((id) => document.getElementById(id)).filter(Boolean);
+if (headings.length) {
+  let queued = false;
+  const mark = () => {
+    queued = false;
+    const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+    const current = atEnd && scrollY > 0 ? headings.at(-1) : (headings.findLast((h) => h.getBoundingClientRect().top < 140) ?? headings[0]);
+    for (const [id, a] of links) id === current.id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current');
+  };
+  addEventListener('scroll', () => queued || ((queued = true), requestAnimationFrame(mark)), { passive: true });
+  mark();
+}

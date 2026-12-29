@@ -1,6 +1,6 @@
 ---
-title: "CosmicMind — Documentation & Demo Wiki"
-subject: "This wiki is a self-referential instance of CosmicMind itself. It documents the project's architecture, influences, dependencies, workflows, and usage — and it ships as the demo content that a freshly cloned repo renders out of the box. A reader who walks through the pages learns how CosmicMind works by watching CosmicMind work."
+title: "CosmicMind Docs"
+subject: "CosmicMind is a Markdown wiki that an AI agent maintains, and that it can search without reading all of it. These docs are such a wiki."
 granularity: aggressive
 
 # Default page-type assignment for new content. The agent uses these

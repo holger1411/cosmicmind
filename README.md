@@ -166,7 +166,9 @@ leaves out drafts and captured text that nobody has reviewed.
 and fails if an internal link is broken. Set the public address in
 `cosmicmind.config.json` as `"site": { "url": "https://…" }`; on Vercel the
 production domain is used if you leave it out. `site.image` names a picture in
-`site/public/` for link previews; replace or remove ours in your own wiki. `vercel.json` holds the build
+`site/public/` for link previews, `site.nav` arranges the sidebar in chapters
+([how](./wiki/notes/getting-started.md#arranging-the-website)), and `site.repo`
+links your repository. Replace or remove ours in your own wiki. `vercel.json` holds the build
 settings, so importing the repository there is enough.
 
 To publish a wiki made with `init`, copy the `site/` folder of this repository

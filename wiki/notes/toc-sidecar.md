@@ -3,7 +3,7 @@ title: "TOC Sidecar Reference"
 publish: true
 type: note
 tags: [reference, manifest, architecture, toc]
-summary: "Format and use of wiki/_toc.json — per-page heading index powering Stage 2 of Progressive Disclosure."
+summary: "The generated list of headings per page, for reading single sections."
 covers:
   - per-page-toc
   - heading-slugs
@@ -13,7 +13,7 @@ covers:
 aliases:
   - "_toc.json"
 created: 2026-04-08
-updated: 2026-12-25
+updated: 2026-12-29
 ---
 
 `wiki/_toc.json` is the per-page heading index that powers

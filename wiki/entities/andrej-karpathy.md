@@ -3,127 +3,114 @@ title: "Andrej Karpathy"
 publish: true
 type: entity
 tags: [influence, llm-agent, prior-art]
-summary: "AI researcher (ex-Tesla, ex-OpenAI, ex-Stanford) whose April 2026 gist 'LLM Wiki' is the primary upstream inspiration for CosmicMind's architecture."
+summary: "AI researcher and OpenAI co-founder, at Anthropic since May 2026. His gist 'LLM Wiki' is the idea CosmicMind implements."
 covers:
   - llm-wiki-gist
   - three-layer-architecture
   - compilation-over-retrieval
   - persistent-compounding-artefact
   - human-llm-division-of-labor
-  - swarmvault
-  - sage-wiki
-  - tolkien-gateway-reference
+  - anthropic-pretraining
+  - eureka-labs
+  - community-implementations
 aliases:
   - "Karpathy"
 created: 2026-04-08
-updated: 2026-06-11
+updated: 2026-12-29
 sources:
   - type: url
     title: "LLM Wiki (GitHub Gist)"
     url: "https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f"
     authors: ["Andrej Karpathy"]
     year: 2026
-    accessed: 2026-04-08
-    local_id: "raw/processed/2026-04-08-karpathy-llm-wiki-gist.md"
+    accessed: 2026-12-29
+    local_id: "raw/processed/2026-12-29-karpathy-llm-wiki-gist-recheck.md"
+  - type: url
+    title: "OpenAI co-founder Andrej Karpathy joins Anthropic's pre-training team"
+    url: "https://techcrunch.com/2026/05/19/openai-co-founder-andrej-karpathy-joins-anthropics-pre-training-team/"
+    authors: ["TechCrunch"]
+    year: 2026
+    accessed: 2026-12-29
+    local_id: "raw/processed/2026-12-29-karpathy-joins-anthropic.md"
 ---
 
-**Andrej Karpathy** is an AI researcher whose April 2026 gist
-**"LLM Wiki"** is the primary upstream inspiration for
-[CosmicMind](../topics/cosmicmind.md). The gist argues that, instead
-of retrieving from raw documents on every query (classical RAG), an
-LLM should incrementally build and maintain a persistent, structured
-wiki of Markdown files — a compounding artefact that grows through
-use rather than being re-derived on each question. CosmicMind is one
-concrete implementation of that proposal, adding a
-[Progressive Disclosure](../concepts/progressive-disclosure-for-machines.md)
-protocol on top to keep the pattern scalable past a few hundred pages.
+**Andrej Karpathy** is an AI researcher who co-founded OpenAI, led AI at Tesla,
+and joined Anthropic in May 2026. On 4 April 2026 he published the gist
+**"LLM Wiki"**, the idea that [CosmicMind](../topics/cosmicmind.md) implements:
+instead of searching raw documents for every question, an LLM builds and
+maintains a [persistent wiki](../concepts/llm-maintained-wiki.md) of Markdown
+files that gets richer with every source and every question.
 
 ## Quick Reference
 
-- AI researcher; ex-Tesla (Autopilot), ex-OpenAI, ex-Stanford.
-- Author of the April 2026 gist **"LLM Wiki"** — CosmicMind's primary upstream inspiration.
-- Gist's core claim: LLMs should *compile* knowledge into a persistent Markdown wiki instead of re-retrieving (RAG) on every query.
-- Proposes a three-layer architecture: raw sources → wiki → schema/config.
-- Canonical operations: **ingest**, **query**, **lint**; good query answers are filed back as pages.
-- Division of labour: humans curate sources and ask questions; LLMs summarise, cross-reference, and file.
-- CosmicMind extends the gist with [Progressive Disclosure](../concepts/progressive-disclosure-for-machines.md).
+- At **Anthropic** since May 2026, in the pre-training team.
+- Before: co-founder of OpenAI, head of AI at Tesla (until 2022), OpenAI again, then his education startup Eureka Labs (2024).
+- Author of the gist **"LLM Wiki"** (4 April 2026), written before he joined Anthropic.
+- Core claim: *compile* knowledge into a wiki once and keep it current, instead of retrieving it again for every question.
+- Three layers: raw sources, the wiki, the schema. Three operations: **ingest**, **query**, **lint**.
+- Division of labour: people choose sources and ask questions; the LLM does the bookkeeping.
+- He has no part in CosmicMind; the project builds on his published idea.
+
+## Career
+
+| When | What |
+|---|---|
+| Until 2017 | Co-founder of OpenAI; deep learning and computer vision |
+| 2017 to 2022 | Tesla, leading Autopilot and Full Self-Driving |
+| 2023 to 2024 | OpenAI again |
+| 2024 | Founded Eureka Labs, AI assistants for education |
+| Since May 2026 | Anthropic, pre-training |
+
+At Anthropic he is starting a team that uses Claude to speed up pre-training
+research. He has said that he plans to return to his work on education "in
+time".
 
 ## The LLM Wiki gist
 
-Karpathy's gist (April 4, 2026) lays out a three-layer architecture:
+The gist describes an idea, not a program. It is meant to be pasted into a
+coding agent, which then works out the details with you. It has three layers:
 
-1. **Raw sources** — immutable.
-2. **The wiki** — LLM-maintained Markdown.
-3. **A schema / configuration document** — governs how the LLM edits.
+1. **Raw sources**, which nobody changes.
+2. **The wiki**, Markdown that the LLM writes.
+3. **The schema**, a file such as `CLAUDE.md` or `AGENTS.md` that tells the
+   LLM how the wiki is structured and how to work on it.
 
-Over this architecture he describes a small set of operations:
-**ingest**, **query**, and **lint**. New sources are folded into
-existing pages one at a time. Good answers to ad-hoc queries are
-filed back into the wiki as new pages, so the knowledge base grows
-through use, not just through ingestion. A periodic lint pass finds
-contradictions and gaps.
+And three operations. *Ingest* folds a new source into the existing pages.
+*Query* answers from the wiki, and good answers are filed as new pages. *Lint*
+looks for contradictions, stale claims and orphaned pages.
 
-> *"The wiki is a persistent, compounding artefact."*
+> The wiki is a persistent, compounding artifact.
 >
-> — Karpathy, *LLM Wiki* (2026)
+> Andrej Karpathy, *LLM Wiki*
 
-## Division of labour
+## From the gist to CosmicMind
 
-The gist argues for a strict human/LLM division of labour:
-
-- **Humans** curate sources and ask questions.
-- **LLMs** do *"the summarising, cross-referencing, filing, and
-  bookkeeping."*
-
-CosmicMind follows this division literally: the human drops sources
-into `raw/inbox/` and asks queries; the LLM (via `CLAUDE.md`) does
-the ingest, writes pages, maintains backlinks, and runs the
-manifest regeneration.
-
-## How CosmicMind extends the gist
-
-| Karpathy's gist | CosmicMind implementation |
+| In the gist | In CosmicMind |
 |---|---|
-| Raw sources layer | `raw/inbox/` + `raw/processed/` |
-| Wiki layer | `wiki/` Markdown collection |
-| Schema layer | `wiki/_scope.md` + `CLAUDE.md` |
-| Log file | `wiki/log.md` (append-only) |
-| Index file | `wiki/_manifest.json` (generated) |
-| Ingest operation | Stage 1–5 ingest workflow in `CLAUDE.md` |
-| Query operation | Progressive Disclosure 3-stage loading |
-| Lint operation | `CLAUDE.md` lint reference section |
+| Raw sources | `raw/inbox/` and `raw/processed/` |
+| The wiki | `wiki/` |
+| The schema | `CLAUDE.md` for the rules, `wiki/_scope.md` for the subject |
+| `index.md`, one line per page | `wiki/_manifest.json`, generated, with more signals per page |
+| `log.md` | `wiki/log.md` |
+| Ingest | The [ingest workflow](../notes/ingest-workflow.md) |
+| Query | [Progressive Disclosure](../concepts/progressive-disclosure-for-machines.md) |
+| Lint | `node cosmicmind.mjs check`, plus the agent's judgement |
 
-The one thing CosmicMind contributes on top of the gist is
-**[Progressive Disclosure for Machines](../concepts/progressive-disclosure-for-machines.md)** —
-a 3-stage loading protocol (manifest → per-page TOC → body) that
-lets a maintenance agent scale past the context window limits a
-naive "read the whole wiki" approach would hit at even modest size.
+By the gist's own account, reading the index first works well up to about 100
+sources and hundreds of pages; beyond that it suggests proper search. That is
+the gap Progressive Disclosure addresses: it adds a stage between the index and
+the page, so that an agent can pick a section without loading the whole text.
 
-## Adjacent implementations mentioned in the gist
+## Other implementations
 
-Karpathy's gist references several other LLM-maintained wiki
-implementations that appeared around the same time:
-
-- **SwarmVault**
-- **sage-wiki**
-- **quicky-wiki**
-- **llm-context-base**
-- **codesight**
-
-Plus two related precedents:
-
-- **Tolkien Gateway** — a fan wiki held up as an example of compiled
-  knowledge.
-- **qmd** — a Markdown search engine with MCP support.
-
-CosmicMind is one more entry in this cluster of early-2026
-experiments.
+The gist started a wave of projects. Several authors presented theirs in the
+comments below it within the first days, among them **sage-wiki**, **Quicky
+Wiki**, **SwarmVault** and **llm-context-base**. The gist itself names only
+**qmd**, a local search engine for Markdown files.
 
 ## Connections
 
-- The full gist capture is in
-  [`raw/processed/2026-04-08-karpathy-llm-wiki-gist.md`](../../raw/processed/2026-04-08-karpathy-llm-wiki-gist.md).
-- CosmicMind's own architectural document, `cosmicmind-plan.md`,
-  opens by citing this gist as the starting point.
-- The [LLM-maintained wiki pattern](../concepts/llm-maintained-wiki.md)
-  concept page summarises the broader idea Karpathy was articulating.
+- The pattern as such: [the LLM-maintained wiki](../concepts/llm-maintained-wiki.md).
+- The agent CosmicMind is developed with, made by Karpathy's current employer:
+  [Claude Code](./claude-code.md).
+- Our readings of the sources are in `raw/processed/`.

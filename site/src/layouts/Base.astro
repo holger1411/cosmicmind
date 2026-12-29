@@ -1,5 +1,8 @@
 ---
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
 import '../styles/global.css';
+import SiteNav from '../components/SiteNav.astro';
 // Static import: Vite inlines the manifest at build time. The site title
 // comes from the wiki's _scope.md (parsed by the manifest generator) and
 // falls back to a generic name if no scope file exists yet.
@@ -23,6 +26,7 @@ const description = metaDescription(Astro.props.description ?? manifest.site.des
 // absolute to point to.
 const hasSiteUrl = Boolean(process.env.COSMICMIND_HAS_SITE_URL);
 const socialImage = process.env.COSMICMIND_SOCIAL_IMAGE;
+const repo = process.env.COSMICMIND_REPO;
 const canonical = hasSiteUrl && !noindex ? new URL(Astro.url.pathname, Astro.site).href : undefined;
 const image = hasSiteUrl && socialImage ? new URL(socialImage, Astro.site).href : undefined;
 ---
@@ -35,7 +39,9 @@ const image = hasSiteUrl && socialImage ? new URL(socialImage, Astro.site).href 
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
     {noindex && <meta name="robots" content="noindex" />}
     {canonical && <link rel="canonical" href={canonical} />}
     <meta property="og:type" content={article ? 'article' : 'website'} />
@@ -55,25 +61,46 @@ const image = hasSiteUrl && socialImage ? new URL(socialImage, Astro.site).href 
       title={siteTitle}
       href="/rss.xml"
     />
+    <script is:inline type="module" src="/site.js"></script>
   </head>
-  <body class="bg-white text-gray-900 font-display antialiased">
-    <header class="border-b border-gray-200">
-      <nav class="mx-auto max-w-3xl px-6 py-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-        <a href="/" class="font-semibold text-brand-700 hover:text-brand-900">
-          {siteTitle}
-        </a>
-        <a href="/all/" class="text-ink-muted hover:text-gray-900">All pages</a>
-        <a href="/tags/" class="text-ink-muted hover:text-gray-900">Tags</a>
-        <a href="/search/" class="text-ink-muted hover:text-gray-900">Search</a>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="top">
+      <a href="/" class="brand">
+        <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
+          <circle cx="16" cy="16" r="5" fill="currentColor" />
+          <ellipse cx="16" cy="16" rx="14" ry="6" fill="none" stroke="currentColor" stroke-width="2" transform="rotate(-30 16 16)" />
+        </svg>
+        <span>{siteTitle}</span>
+      </a>
+      <nav class="top-links" aria-label="Site">
+        <a href="/all/">All pages</a>
+        <a href="/tags/">Tags</a>
+        {repo && <a href={repo}>GitHub</a>}
       </nav>
+      <a href="/search/" class="search-link">Search</a>
     </header>
-    <slot />
-    <footer class="mt-16 border-t border-gray-200">
-      <div class="mx-auto max-w-3xl px-6 py-6 text-sm text-ink-muted">
-        Built with <a href="https://astro.build" class="wiki-link inline-block py-1">Astro</a> ·
-        MIT License · <a href="/rss.xml" class="wiki-link inline-block py-1">RSS</a> ·
-        <a href="/manifest.json" class="wiki-link inline-block py-1">manifest.json</a>
+    <details class="menu">
+      <summary>Menu</summary>
+      <SiteNav />
+      <div class="menu-links">
+        <a href="/all/">All pages</a>
+        <a href="/tags/">Tags</a>
+        {repo && <a href={repo}>GitHub</a>}
       </div>
-    </footer>
+    </details>
+    <div class="shell">
+      <aside class="side"><SiteNav /></aside>
+      <main id="content">
+        <slot />
+        <footer class="foot">
+          <a href="/rss.xml">RSS</a>
+          <a href="/manifest.json">manifest.json</a>
+          <a href="https://github.com/holger1411/cosmicmind">Built with CosmicMind</a>
+        </footer>
+      </main>
+      <slot name="aside" />
+    </div>
+    <dialog class="search-dialog" aria-label="Search"><div data-search></div></dialog>
   </body>
 </html>

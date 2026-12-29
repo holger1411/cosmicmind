@@ -173,6 +173,11 @@
     },
     {
       "level": 2,
+      "slug": "the-same-idea-elsewhere",
+      "text": "The same idea elsewhere"
+    },
+    {
+      "level": 2,
       "slug": "connections",
       "text": "Connections"
     }
@@ -259,23 +264,23 @@
     },
     {
       "level": 2,
+      "slug": "career",
+      "text": "Career"
+    },
+    {
+      "level": 2,
       "slug": "the-llm-wiki-gist",
       "text": "The LLM Wiki gist"
     },
     {
       "level": 2,
-      "slug": "division-of-labour",
-      "text": "Division of labour"
+      "slug": "from-the-gist-to-cosmicmind",
+      "text": "From the gist to CosmicMind"
     },
     {
       "level": 2,
-      "slug": "how-cosmicmind-extends-the-gist",
-      "text": "How CosmicMind extends the gist"
-    },
-    {
-      "level": 2,
-      "slug": "adjacent-implementations-mentioned-in-the-gist",
-      "text": "Adjacent implementations mentioned in the gist"
+      "slug": "other-implementations",
+      "text": "Other implementations"
     },
     {
       "level": 2,
@@ -328,8 +333,8 @@
     },
     {
       "level": 2,
-      "slug": "model-tier",
-      "text": "Model tier"
+      "slug": "which-model",
+      "text": "Which model"
     },
     {
       "level": 2,
@@ -471,6 +476,11 @@
       "level": 2,
       "slug": "setting-up-the-agent",
       "text": "Setting up the agent"
+    },
+    {
+      "level": 2,
+      "slug": "arranging-the-website",
+      "text": "Arranging the website"
     },
     {
       "level": 2,

@@ -4,6 +4,22 @@ Append-only chronological log of significant wiki operations.
 The agent adds entries here after ingest operations; humans may
 add entries for manual changes.
 
+## [2026-12-29] maintenance | content update and chapters
+
+- Processed: `raw/processed/2026-12-29-karpathy-joins-anthropic.md`,
+  `raw/processed/2026-12-29-karpathy-llm-wiki-gist-recheck.md`.
+- Rewritten: `entities/andrej-karpathy.md` (at Anthropic since May 2026;
+  projects from the comments no longer attributed to the gist; quotes
+  verbatim).
+- Updated: `entities/claude-code.md` (surfaces, `AGENTS.md`, models without
+  version numbers), `entities/astro.md` (Cloudflare, search),
+  `concepts/progressive-disclosure-for-machines.md` (Agent Skills use the same
+  principle), `notes/getting-started.md` (chapters of the sidebar),
+  `topics/cosmicmind.md`, `concepts/manifest-driven-retrieval.md`,
+  `concepts/headless-mode.md`, `concepts/llm-maintained-wiki.md`,
+  `concepts/scope-file-pattern.md`.
+- All summaries shortened; new title and subject in `_scope.md`.
+
 ## [2026-12-25] maintenance | trust and first run
 
 Spec: `docs/superpowers/specs/2026-12-25-trust-and-first-run-design.md`.

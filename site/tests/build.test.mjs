@@ -33,6 +33,12 @@ const PAGES = {
   'assets/a.md': fm('title: "A"\npublish: true', 'LEAK-asset'),
 };
 
+// Names a page, a page that is gone, and pages nobody may see.
+const NAV = [
+  { title: 'Start', pages: [{ page: 'concepts/other', label: 'Read me first' }, 'concepts/gone'] },
+  { title: 'LEAK-chapter', pages: [{ page: 'concepts/draft', label: 'LEAK-label' }, 'concepts/captured'] },
+];
+
 /** Build a copy of this repository around the given wiki. */
 async function build(pages) {
   const unit = realpathSync(mkdtempSync(join(tmpdir(), 'cm-site-')));
@@ -43,7 +49,7 @@ async function build(pages) {
   mkdirSync(join(unit, 'site/node_modules'));
   for (const name of readdirSync(join(repoRoot, 'site/node_modules')))
     if (!['.astro', '.vite'].includes(name)) symlinkSync(join(repoRoot, 'site/node_modules', name), join(unit, 'site/node_modules', name));
-  writeFileSync(join(unit, 'cosmicmind.config.json'), JSON.stringify({ mode: 'site', paths: { wiki: 'docs/wiki' }, site: { url: 'https://wiki.example.org' } }));
+  writeFileSync(join(unit, 'cosmicmind.config.json'), JSON.stringify({ mode: 'site', paths: { wiki: 'docs/wiki' }, site: { url: 'https://wiki.example.org', nav: NAV } }));
   for (const [rel, text] of Object.entries(pages)) {
     const file = join(unit, 'docs/wiki', rel);
     mkdirSync(dirname(file), { recursive: true });
@@ -99,6 +105,14 @@ test('search engines and link previews get one address and a short description p
   assert.match(text('/404.html'), /content="noindex"/);
   assert.match(text('/robots.txt'), /Sitemap: https:\/\/wiki\.example\.org\/sitemap\.xml/);
   assert.deepEqual([...text('/sitemap.xml').matchAll(/<loc>[^<]*\/concepts\/([^<]*)\/</g)].map((m) => m[1]).sort(), ['home', 'other', 'slug']);
+});
+
+test('the sidebar has the chapters from the config, then the pages they leave out', () => {
+  const page = served(trap.dist).find((f) => f.file === '/concepts/other/index.html')?.text ?? '';
+  const side = page.match(/<aside class="side">[\s\S]*?<\/aside>/)?.[0] ?? '';
+  const items = [...side.matchAll(/<h2>([^<]*)|<a href="([^"]*)"( aria-current="page")?/g)].map((m) => m[1] ?? m[2] + (m[3] ? ' (here)' : ''));
+  assert.deepEqual(items, ['Start', '/concepts/other/ (here)', 'Pages', '/concepts/home/', '/concepts/slug/']);
+  assert.match(side, /Read me first/);
 });
 
 test('page content cannot run scripts or cover the site', () => {
