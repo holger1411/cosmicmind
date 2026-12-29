@@ -25,7 +25,7 @@ export async function getNav(): Promise<NavGroup[]> {
     rest.delete(id);
     let group = groups.find((g) => g.title === title);
     if (!group) groups.push((group = { title, links: [] }));
-    group.links.push({ id, href: `/${id}/`, label: label ?? entry.data.title, title: entry.data.title, summary: entry.data.summary });
+    group.links.push({ id, href: `/${encodeURI(id)}/`, label: label ?? entry.data.title, title: entry.data.title, summary: entry.data.summary });
   };
 
   for (const { title, pages } of chapters)

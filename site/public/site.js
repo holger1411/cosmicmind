@@ -23,23 +23,47 @@ function mountSearch(root) {
   const status = el('p', { className: 'search-status' });
   status.setAttribute('role', 'status');
   const list = el('ul', { className: 'search-results' });
-  root.append(input, status, list);
+  const more = el('button', { type: 'button', className: 'button', textContent: 'Show more', hidden: true });
+  root.append(input, status, list, more);
+  const STEP = 8;
+  let results = [];
+  let shown = ''; // the query that the list belongs to
+  let openFirst = false; // Enter was pressed before its results were there
+
+  const items = async (from) => (await Promise.all(results.slice(from, from + STEP).map((r) => r.data()))).map((hit) =>
+    el('li', {}, el('a', { href: hit.url }, el('strong', { textContent: hit.meta.title }), el('span', {}, ...excerpt(hit.excerpt)))));
+  const reset = () => { list.replaceChildren(); results = []; shown = ''; more.hidden = true; };
+
+  more.addEventListener('click', async () => {
+    const from = list.children.length, query = shown;
+    const next = await items(from);
+    if (shown !== query || list.children.length !== from) return;
+    list.append(...next);
+    more.hidden = list.children.length >= results.length;
+    next[0]?.querySelector('a').focus();
+  });
 
   input.addEventListener('focus', () => load().catch(() => {}), { once: true });
   input.addEventListener('input', async () => {
     const query = input.value.trim();
-    if (!query) return list.replaceChildren(), void (status.textContent = '');
+    openFirst = false;
+    if (!query) return reset(), void (status.textContent = '');
     try {
       const found = await (await load()).debouncedSearch(query, {}, 120);
       if (!found) return; // a newer search is running
-      const hits = await Promise.all(found.results.slice(0, 8).map((r) => r.data()));
       if (input.value.trim() !== query) return;
-      const total = found.results.length;
+      results = found.results;
+      const first = await items(0);
+      if (input.value.trim() !== query) return;
+      const total = results.length;
       status.textContent = total === 0 ? `Nothing found for “${query}”.` : `${total} ${total === 1 ? 'page' : 'pages'}`;
-      list.replaceChildren(...hits.map((hit) =>
-        el('li', {}, el('a', { href: hit.url }, el('strong', { textContent: hit.meta.title }), el('span', {}, ...excerpt(hit.excerpt))))));
+      list.replaceChildren(...first);
+      shown = query;
+      more.hidden = total <= STEP;
+      if (openFirst) list.querySelector('a')?.click();
     } catch {
       engine = undefined;
+      reset();
       status.textContent = 'The search index is not available. `npm run build` creates it.';
     }
   });
@@ -50,14 +74,15 @@ function mountSearch(root) {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       stops[Math.min(Math.max(at + (event.key === 'ArrowDown' ? 1 : -1), 0), stops.length - 1)].focus();
-    } else if (event.key === 'Enter' && at === 0) {
-      stops[1]?.click();
+    } else if (event.key === 'Enter' && at === 0 && !event.isComposing) {
+      if (shown === input.value.trim()) stops[1]?.click();
+      else openFirst = true;
     }
   });
   return input;
 }
 
-const dialog = document.querySelector('.search-dialog');
+const dialog = document.querySelector('body > dialog');
 const onPage = document.querySelector('main [data-search]');
 const pageInput = onPage && mountSearch(onPage);
 let dialogInput;
@@ -70,7 +95,7 @@ function openSearch() {
   dialogInput.select();
 }
 
-const trigger = document.querySelector('.search-link');
+const trigger = document.querySelector('body > header .search-link');
 trigger.append(el('kbd', { textContent: /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K' }));
 trigger.addEventListener('click', (event) => {
   if (event.metaKey || event.ctrlKey || event.shiftKey) return;

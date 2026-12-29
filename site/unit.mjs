@@ -19,6 +19,9 @@ export const siteUrl = known ?? 'https://your-wiki.example.com';
 /** Picture for link previews, a path in site/public/. Optional. */
 export const socialImage = config.site?.image;
 
+/** Follows the wiki's title in the browser title of the home page. Optional. */
+export const tagline = config.site?.tagline;
+
 /** Address of the source repository, linked in the header. Optional. */
 export const repoUrl = config.site?.repo;
 

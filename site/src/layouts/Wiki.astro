@@ -30,6 +30,7 @@ const [previous, next] = [order[at - 1], order[at + 1]];
     <header class="page-head">
       {chapter && <p class="eyebrow" data-pagefind-ignore>{chapter.title}</p>}
       <h1>{title}</h1>
+      {summary && <p class="lead">{summary}</p>}
     </header>
 
     {toc.length > 1 && (
@@ -80,8 +81,8 @@ const [previous, next] = [order[at - 1], order[at + 1]];
 
   {toc.length > 1 && (
     <aside class="toc" slot="aside">
-      <nav aria-labelledby="toc-title">
-        <p id="toc-title">On this page</p>
+      <nav aria-label="On this page">
+        <p>On this page</p>
         <ul>{toc.map((h) => <li class={`d${h.depth}`}><a href={`#${h.slug}`}>{h.text}</a></li>)}</ul>
       </nav>
     </aside>

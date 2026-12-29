@@ -7,12 +7,13 @@ import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import { remarkDropUnreviewed } from './src/lib/remark-drop-unreviewed.mjs';
 import { remarkRewriteLinks } from './src/lib/remark-rewrite-links.mjs';
 import { sanitizeSchema } from './src/lib/sanitize-schema.mjs';
-import { hasSiteUrl, nav, repoUrl, siteUrl, socialImage, wikiDir } from './unit.mjs';
+import { hasSiteUrl, nav, repoUrl, siteUrl, socialImage, tagline, wikiDir } from './unit.mjs';
 
 // Code in src/ is bundled, so it cannot locate the unit's config by itself.
 process.env.COSMICMIND_WIKI_DIR = wikiDir;
 process.env.COSMICMIND_HAS_SITE_URL = hasSiteUrl ? '1' : '';
 process.env.COSMICMIND_SOCIAL_IMAGE = socialImage ?? '';
+process.env.COSMICMIND_TAGLINE = tagline ?? '';
 process.env.COSMICMIND_REPO = repoUrl ?? '';
 process.env.COSMICMIND_NAV = JSON.stringify(nav);
 

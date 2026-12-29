@@ -25,9 +25,10 @@ const PAGES = {
 <!-- cosmicmind:captured -->
 ### LEAK-heading
 - LEAK-below-marker [x](other.md)`),
-  'concepts/other.md': fm('title: "Other"\npublish: true', 'PUBLIC-other\n\n## Part\n\n```js\nnever closed\n\n<!-- cosmicmind:captured -->\nLEAK-in-fence'),
+  'concepts/other.md': fm('title: "Other"\npublish: true\nsummary: "PUBLIC-summary"', 'PUBLIC-other\n\n## Part\n\n```js\nnever closed\n\n<!-- cosmicmind:captured -->\nLEAK-in-fence'),
   'concepts/draft.md': fm('title: "LEAK-draft-title"\npublish: false\ntags: [LEAK-tag]\nupdated: 2026-01-01', 'LEAK-draft [x](other.md)'),
   'concepts/captured.md': fm('title: "LEAK-captured-title"\npublish: true\ncaptured: auto\nupdated: 2026-01-01', 'LEAK-captured'),
+  'concepts/\u00fcbersicht.md': fm('title: "Uebersicht"\npublish: true', '<span class="top">fake header</span>\n\n## Content\n\n## Main\n\n```js\nlet a; // note\n```'),
   'concepts/slug.md': fm('title: "Slug"\nslug: concepts/draft\npublish: true', 'PUBLIC-slug'),
   '_private/p.md': fm('title: "P"\npublish: true', 'LEAK-private'),
   'assets/a.md': fm('title: "A"\npublish: true', 'LEAK-asset'),
@@ -92,8 +93,8 @@ test('published pages are in the HTML, the feed, the manifest and the search ind
   assert.match(text('/concepts/home/index.html'), /PUBLIC-home/);
   assert.match(text('/rss.xml'), /https:\/\/wiki\.example\.org\/concepts\/home\//);
   const manifest = JSON.parse(text('/manifest.json'));
-  assert.deepEqual(manifest.pages.map((p) => p.id), ['concepts/home', 'concepts/other', 'concepts/slug']);
-  assert.ok(files.some((f) => f.file.startsWith('/pagefind/fragment/') && f.text.includes('PUBLIC-other')));
+  assert.deepEqual(manifest.pages.map((p) => p.id), ['concepts/home', 'concepts/other', 'concepts/slug', 'concepts/\u00fcbersicht']);
+  assert.ok(files.some((f) => f.file.startsWith('/pagefind/fragment/') && f.text.includes('PUBLIC-other') && f.text.includes('PUBLIC-summary')));
 });
 
 test('search engines and link previews get one address and a short description per page', () => {
@@ -104,14 +105,14 @@ test('search engines and link previews get one address and a short description p
   assert.ok(home.match(/<meta name="description" content="([^"]*)"/)[1].length <= 160);
   assert.match(text('/404.html'), /content="noindex"/);
   assert.match(text('/robots.txt'), /Sitemap: https:\/\/wiki\.example\.org\/sitemap\.xml/);
-  assert.deepEqual([...text('/sitemap.xml').matchAll(/<loc>[^<]*\/concepts\/([^<]*)\/</g)].map((m) => m[1]).sort(), ['home', 'other', 'slug']);
+  assert.deepEqual([...text('/sitemap.xml').matchAll(/<loc>[^<]*\/concepts\/([^<]*)\/</g)].map((m) => m[1]).sort(), ['%C3%BCbersicht', 'home', 'other', 'slug']);
 });
 
 test('the sidebar has the chapters from the config, then the pages they leave out', () => {
   const page = served(trap.dist).find((f) => f.file === '/concepts/other/index.html')?.text ?? '';
   const side = page.match(/<aside class="side">[\s\S]*?<\/aside>/)?.[0] ?? '';
   const items = [...side.matchAll(/<h2>([^<]*)|<a href="([^"]*)"( aria-current="page")?/g)].map((m) => m[1] ?? m[2] + (m[3] ? ' (here)' : ''));
-  assert.deepEqual(items, ['Start', '/concepts/other/ (here)', 'Pages', '/concepts/home/', '/concepts/slug/']);
+  assert.deepEqual(items, ['Start', '/concepts/other/ (here)', 'Pages', '/concepts/home/', '/concepts/slug/', '/concepts/%C3%BCbersicht/']);
   assert.match(side, /Read me first/);
 });
 
@@ -119,6 +120,16 @@ test('page content cannot run scripts or cover the site', () => {
   const article = served(trap.dist).find((f) => f.file === '/concepts/home/index.html').text.match(/<article[\s\S]*<\/article>/)[0];
   assert.doesNotMatch(article, /<script|<iframe|\son\w+=|javascript:|position:\s*fixed/i);
   assert.match(article, /<b>bold<\/b>/);
+});
+
+test('a page can neither take ids nor classes that the site uses itself', () => {
+  const page = served(trap.dist).find((f) => f.file.normalize('NFC') === '/concepts/\u00fcbersicht/index.html')?.text ?? '';
+  const ids = [...page.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(ids.includes('content'));
+  assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), []);
+  assert.match(page, /<span(?: class(?:="")?)?>fake header<\/span>/);
+  assert.match(page, /<pre class="astro-code mono"[^>]*>.*<span class="line">/);
+  assert.match(page, /<a href="\/concepts\/%C3%BCbersicht\/" aria-current="page">/);
 });
 
 Object.entries(DEFECTS).forEach(([name, [, message]], i) => {

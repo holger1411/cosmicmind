@@ -20,7 +20,8 @@ interface Props {
 
 const { title, article = false, noindex = false } = Astro.props;
 const siteTitle = manifest.site.title;
-const fullTitle = title === siteTitle ? title : `${title} · ${siteTitle}`;
+const tagline = process.env.COSMICMIND_TAGLINE;
+const fullTitle = title === siteTitle ? (tagline ? `${title}: ${tagline}` : title) : `${title} · ${siteTitle}`;
 const description = metaDescription(Astro.props.description ?? manifest.site.description);
 // Both set by astro.config.mjs. Without a known address there is nothing
 // absolute to point to.
@@ -64,7 +65,7 @@ const image = hasSiteUrl && socialImage ? new URL(socialImage, Astro.site).href 
     <script is:inline type="module" src="/site.js"></script>
   </head>
   <body>
-    <a class="skip" href="#content">Skip to content</a>
+    <a class="skip" href="#site:main">Skip to content</a>
     <header class="top">
       <a href="/" class="brand">
         <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
@@ -91,7 +92,7 @@ const image = hasSiteUrl && socialImage ? new URL(socialImage, Astro.site).href 
     </details>
     <div class="shell">
       <aside class="side"><SiteNav /></aside>
-      <main id="content">
+      <main id="site:main">
         <slot />
         <footer class="foot">
           <a href="/rss.xml">RSS</a>

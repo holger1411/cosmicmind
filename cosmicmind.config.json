@@ -6,6 +6,7 @@
   },
   "site": {
     "enabled": true,
+    "tagline": "the wiki your AI agent maintains",
     "image": "/cover.png",
     "repo": "https://github.com/holger1411/cosmicmind",
     "nav": [

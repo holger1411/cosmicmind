@@ -5,6 +5,10 @@ import { defaultSchema } from 'rehype-sanitize';
 const HIGHLIGHT_STYLE =
   /^(?:\s*(?:color|background-color|font-style|font-weight|text-decoration|overflow-x|white-space|word-wrap)\s*:\s*[#\w-]+\s*(?:;|$))+\s*$/;
 
+// Likewise only its classes: any other could borrow the look and the position
+// of the site's own header.
+const HIGHLIGHT_CLASS = /^(?:astro-code|mono|line|language-[\w+#-]+)$/;
+
 /** GitHub's allowlist plus the classes and inline colours of highlighted code. */
 export const sanitizeSchema = {
   ...defaultSchema,
@@ -12,8 +16,8 @@ export const sanitizeSchema = {
   clobberPrefix: '',
   attributes: {
     ...defaultSchema.attributes,
-    pre: [...(defaultSchema.attributes?.pre ?? []), 'className', ['style', HIGHLIGHT_STYLE], 'tabIndex', 'dataLanguage'],
-    code: ['className'],
-    span: [...(defaultSchema.attributes?.span ?? []), 'className', ['style', HIGHLIGHT_STYLE]],
+    pre: [...(defaultSchema.attributes?.pre ?? []), ['className', HIGHLIGHT_CLASS], ['style', HIGHLIGHT_STYLE], 'tabIndex', 'dataLanguage'],
+    code: [['className', HIGHLIGHT_CLASS]],
+    span: [...(defaultSchema.attributes?.span ?? []), ['className', HIGHLIGHT_CLASS], ['style', HIGHLIGHT_STYLE]],
   },
 };
