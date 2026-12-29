@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The home page shows the cover's galaxy in black and white, drawn at build time from the titles and summaries of the published pages.
+
 ## 2.0.0 (2026-12-29)
 
 The first official release of CosmicMind: a Markdown wiki that an LLM agent maintains, and that it can search without reading all of it.
